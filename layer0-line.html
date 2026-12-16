@@ -396,6 +396,30 @@ void main(){
     transparent:true,depthWrite:false
   });
 }
+/* 背景星空：很小的冰蓝、暖橙光点，绕场景中心缓慢转动 */
+function mkStars(scene,cx,cy,cz){
+  const n=1400,pos=new Float32Array(n*3),col=new Float32Array(n*3),sz=new Float32Array(n),r=rng(9527);
+  const cB=new THREE.Color(0x3B9ED8),cO=new THREE.Color(0xE69156);
+  for(let i=0;i<n;i++){
+    pos[i*3]=(r()-.5)*92;pos[i*3+1]=(r()-.5)*58;pos[i*3+2]=(r()-.5)*84;
+    const c=r()>.38?cB:cO,b=.25+r()*.45;
+    col[i*3]=c.r*b;col[i*3+1]=c.g*b;col[i*3+2]=c.b*b;sz[i]=.6+r()*.8;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aCol',new THREE.BufferAttribute(col,3));g.setAttribute('aSz',new THREE.BufferAttribute(sz,1));
+  const cv=document.createElement('canvas');cv.width=cv.height=64;
+  const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.32,'rgba(255,255,255,.62)');gr.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=gr;x.fillRect(0,0,64,64);
+  const mat=new THREE.ShaderMaterial({
+    uniforms:{uTex:{value:new THREE.CanvasTexture(cv)},uSize:{value:.45},uScale:{value:300},uMin:{value:1},uMax:{value:7},uOp:{value:.8}},
+    vertexShader:`attribute vec3 aCol;attribute float aSz;uniform float uSize,uScale,uMin,uMax;varying vec3 vC;varying float vF;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;gl_PointSize=clamp(uSize*aSz*uScale/d,uMin,uMax);vC=aCol;vF=smoothstep(1.0,5.0,d)*clamp(1.35-d/140.0,.35,1.0);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform sampler2D uTex;uniform float uOp;varying vec3 vC;varying float vF;
+void main(){gl_FragColor=vec4(vC,texture2D(uTex,gl_PointCoord).a*uOp*vF);}`,
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  const p=new THREE.Points(g,mat);p.position.set(cx,cy,cz);p.frustumCulled=false;p.renderOrder=-1;scene.add(p);return p;
+}
 function init3D(){
   const renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -417,7 +441,7 @@ function init3D(){
   DIR=new THREE.Vector3(.2,.16,1).normalize();ODIR=new THREE.Vector3(-.12,.5,1).normalize();BDIR=new THREE.Vector3(.12,.62,1).normalize();
   toW=(k,b,y)=>new THREE.Vector3(BCX+((k-KMIN)/(KMAX-KMIN)-.5)*WX,y,-((b-BMIN)/(BMAX-BMIN)-.5)*WZ);
   onS=(k,b,lift=0)=>toW(k,b,FLOOR+hOf(loss(k,b))+lift);
-  G={renderer,scene,camera,controls,geoC,mat:litMat(),wm:voxMat(),pm,grid,
+  G={renderer,scene,camera,controls,geoC,mat:litMat(),wm:voxMat(),pm,grid,stars:mkStars(scene,5,0,0),
      lnm:new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}),
      T:{},list:[],grp:[],labels:[],lines:[],conns:[],parts:[],BOX:{},tw:null,moved:false,W:0,H:0,pAct:false,disp:{k:S.k,b:S.b},ballPos:new THREE.Vector3()};
   controls.addEventListener('start',()=>{G.tw=null;G.moved=true});
@@ -724,6 +748,7 @@ function showTip(p){
 function resize(){
   const w=wrap.clientWidth,h=wrap.clientHeight;if(w===G.W&&h===G.H)return;
   G.W=w;G.H=h;G.renderer.setSize(w,h);G.camera.aspect=w/h;G.camera.updateProjectionMatrix();
+  const pr=G.renderer.getPixelRatio(),su=G.stars.material.uniforms;su.uScale.value=h/2*pr;su.uMin.value=pr;su.uMax.value=7*pr;
   if(!G.moved)flyTo(curFit(),0);
 }
 let lastF=clock();
@@ -753,6 +778,7 @@ function loop(){
     if(G.parts.length||G.pAct)updParts(now);
     placeLabels(now);
     if(hoverEv){showTip(pick(hoverEv));hoverEv=null}
+    if(!RM)G.stars.rotation.y=now*.012;
     G.renderer.render(G.scene,G.camera);
   }
 }
