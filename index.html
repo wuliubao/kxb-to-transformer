@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>从 y = kx + b 到 Transformer</title>
+<meta name="description" content="一套用 three.js 做的神经网络交互课：每一层只加一个新零件，到第 5 层就是 Transformer。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Noto+Sans+SC:wght@400;600;900&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060A14;--band:#0A1222;--bd:#1E293B;--ink:#E2E8F0;--mute:#94A3B8;--acc:#00F2A9;--pos:#38BDF8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+h1{font:900 clamp(34px,5vw,52px)/1.08 "Noto Sans SC",sans-serif;margin:0 0 18px;letter-spacing:-.01em}
+.lead{color:var(--mute);font-size:17px;max-width:34em;margin:0 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--bd);text-decoration:none;font-weight:600}
+.btn.p{background:var(--acc);color:#04120D;border-color:var(--acc)}
+.btn:focus-visible,.row:focus-visible,svg a:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+svg{width:100%;height:auto;display:block}
+svg a rect{transition:fill .2s}
+svg a:hover rect{fill-opacity:.2}
+svg text{font:600 13px "Noto Sans SC",sans-serif}
+.list{background:var(--band);border-top:1px solid var(--bd)}
+h2{font:600 22px/1.3 "Noto Sans SC",sans-serif;margin:0 0 20px}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 20px;border:1px solid var(--bd);border-radius:12px;text-decoration:none;background:rgba(255,255,255,.015)}
+.row:hover{border-color:var(--c)}
+.n{font:800 34px/1 "Sofia Sans Condensed","Noto Sans SC",sans-serif;color:var(--c)}
+.n small{font-size:14px;font-family:"Noto Sans SC",sans-serif;font-weight:600}
+.t{font-weight:600;font-size:17px}
+.d{color:var(--mute);font-size:15px}
+.go{color:var(--c);font-weight:600;white-space:nowrap}
+.foot{color:var(--mute);font-size:15px}
+.foot p{margin:0 0 8px}
+code{font-size:14px;background:var(--band);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+@media(max-width:860px){.hero .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.row{grid-template-columns:3.2em minmax(0,1fr);padding:14px}.go{display:none}.n{font-size:28px}}
+@media(prefers-reduced-motion:reduce){svg a rect{transition:none}}
+</style>
+</head>
+<body>
+<section class="band hero">
+  <div class="in">
+    <div>
+      <h1>从 y = kx + b<br>到 Transformer</h1>
+      <p class="lead">一套用 three.js 做的神经网络交互课。每一层只加一个新零件：点积、激活函数、矩阵、多层复合，到第 5 层拼成一个用唐诗训练、能在浏览器里逐字写诗的小 Transformer。</p>
+      <div class="btns">
+        <a class="btn p" href="layer0-line.html">从第0层开始</a>
+        <a class="btn" href="summary.html">直接看汇总层</a>
+        <a class="btn" href="https://github.com/wuliubao/kxb-to-transformer/blob/main/docs/plan.md">教学方案</a>
+      </div>
+    </div>
+    <svg id="nest" viewBox="0 0 400 320" role="img" aria-label="六层套娃：最里面是 y = kx + b，最外面是 Transformer"></svg>
+  </div>
+</section>
+<section class="band list">
+  <div class="in">
+    <h2>七个页面</h2>
+    <div class="rows" id="rows"></div>
+  </div>
+</section>
+<section class="band foot">
+  <div class="in">
+    <p>每页底部都能跳到上一层和下一层，汇总层里的每个零件都能点回它所在的那一层。</p>
+    <p>源码：<a href="https://github.com/wuliubao/kxb-to-transformer">github.com/wuliubao/kxb-to-transformer</a>。本地运行用 <code>python3 -m http.server</code>，第5层需要通过服务器打开。</p>
+  </div>
+</section>
+<script>
+{
+const L=[
+ ['0','y = kx + b','layer0-line.html','一个数进、一个数出：残差、均方误差、梯度下降，绿球沿损失碗滚到碗底。','#F0F9FF'],
+ ['1','加权求和与点积','layer1-dot.html','输入变成多个，w₁x₁ + w₂x₂ + b 收成向量点积，拟合一张平面。','#38BDF8'],
+ ['2','感知机和神经元','layer2-perceptron.html','套一个开关，从预测一个数变成做判断：决策直线、阶跃和 sigmoid。','#34D399'],
+ ['3','矩阵 Wx + b','layer3-matrix.html','几个神经元并排就是矩阵乘法，一层网络就是一次空间变换。','#A78BFA'],
+ ['4','多层网络','layer4-mlp.html','线性变换和 ReLU 交替，把空间折起来解开 XOR；反向传播。','#F97316'],
+ ['5','Transformer','layer5-transformer.html','8 首唐诗训练的迷你 GPT：注意力连线、残差流、逐字生成、训练回放。','#00F2A9'],
+ ['汇总','Transformer 数据流动','summary.html','全部零件一次摊开，每个都标出在哪一层学过。','#E2E8F0']
+];
+document.getElementById('rows').innerHTML=L.map(([n,t,h,d,c])=>
+ `<a class="row" href="${h}" style="--c:${c}"><span class="n">${n.length>1?`<small>${n}</small>`:n}</span><span><span class="t">${n.length>1?'':'第'+n+'层 · '}${t}</span><br><span class="d">${d}</span></span><span class="go">打开 →</span></a>`).join('');
+const S=document.getElementById('nest');
+S.innerHTML=L.slice(0,6).reverse().map(([n,t,h,,c],k)=>{
+ const x=4+k*14,y=4+k*30,w=392-k*28,hh=312-k*44;
+ return `<a href="${h}"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="12" fill="${c}" fill-opacity=".05" stroke="${c}" stroke-opacity=".75" stroke-width="1.5"/><text x="${x+14}" y="${y+21}" fill="${c}">第${n}层 · ${t}</text></a>`}).join('');
+}
+</script>
+</body>
+</html>

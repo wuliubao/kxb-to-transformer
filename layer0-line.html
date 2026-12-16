@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>第0层 y=kx+b</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400&family=Noto+Sans+SC:wght@400;600;900&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060A14;--hud:rgba(12,18,32,.84);--bd:#1E293B;--bd2:#334155;--ink:#E2E8F0;--mute:#94A3B8;--pos:#38BDF8;--neg:#F97316;--ice:#F0F9FF;--res:#34D399;--acc:#00F2A9;--gp:#F43F5E;--gn:#C084FC;--band:#0A1222}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Noto Sans SC",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);margin-bottom:12px}
+header{padding-bottom:8px!important}
+header p{margin:0;max-width:68ch;color:var(--mute)}
+.main .in{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:980px){.main .in{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--bd2);background:transparent;color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--mute)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#04140F}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+#wrap{position:relative;height:clamp(380px,62vh,680px);background:var(--bg);overflow:hidden;border-radius:12px;border:1px solid var(--bd);touch-action:none}
+@media(max-width:600px){#wrap{height:max(340px,52vh)}}
+#wrap canvas{display:block}
+#load{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1.2;color:var(--ink);text-shadow:0 0 4px #060A14,0 0 2px #060A14}
+.lb b{font-weight:600}
+.lb em{font-style:normal;color:var(--acc);font-variant-numeric:tabular-nums}
+.lb.sm{color:var(--mute)}
+.lb.ln{color:var(--acc);font-weight:600;font-size:14px}
+.lb.far span{display:none}
+#tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(12,18,32,.95);border:1px solid var(--bd2);color:var(--ink);font-size:13px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:3}
+#inset{position:absolute;left:10px;top:10px;width:min(250px,48%);background:rgba(6,10,20,.86);border:1px solid var(--bd);border-radius:8px;padding:6px 8px 4px;pointer-events:none;z-index:2}
+#inset p{margin:0 0 2px;font-size:13px;color:var(--mute)}
+#inset svg{display:block;width:100%;height:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.dots{display:flex;flex:1 1 200px;gap:3px}
+.dots button{flex:1;min-width:0;padding:0;border:0;background:none;min-height:44px;display:flex;align-items:center;border-radius:0}
+.dots button::after{content:"";display:block;width:100%;height:6px;border-radius:3px;background:var(--bd)}
+.dots button.on::after{background:#475569}
+.dots button.cur::after{background:var(--acc);height:12px;box-shadow:0 0 10px rgba(0,242,169,.5)}
+.key{font-size:13px;color:var(--mute);margin:6px 0 0}
+.key i{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 4px 0 2px}
+.ctrl{margin-top:14px;background:var(--hud);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px 28px}
+@media(max-width:760px){.ctrl{grid-template-columns:minmax(0,1fr)}}
+.rd{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:10px;border-bottom:1px solid var(--bd)}
+.rd span{display:block;font-size:13px;color:var(--mute)}
+.rd output{display:block;font:800 clamp(24px,2.6vw,32px)/1.1 "Sofia Sans Condensed","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd .big output{color:var(--acc)}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px}
+.sym{font:italic 20px "Times New Roman",serif;text-align:center}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+.zones{position:relative;height:18px;margin:-4px 68px 0 32px;font-size:13px;color:var(--mute)}
+.zones span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track,#1E293B)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track,#1E293B)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--acc);border:3px solid #060A14;box-shadow:0 0 0 1px var(--acc)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--acc);border:3px solid #060A14}
+.btns,.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg{margin-top:10px}
+.seg>span{font-size:14px;color:var(--mute);margin-right:4px}
+.seg button{font-size:14px;padding:0 12px}
+.seg button.on{border-color:var(--acc);color:var(--acc)}
+.status{margin:10px 0 0;font-size:14px;color:var(--mute);min-height:3em}
+.status b{color:var(--ink)}
+.status.bad b{color:var(--neg)}
+.panel{background:var(--hud);border:1px solid var(--bd);border-radius:12px;padding:20px 22px}
+.cnt{color:var(--mute);font-size:14px}
+.panel h2{font-size:clamp(30px,3.4vw,40px);margin:4px 0 12px}
+.panel>p{margin:0 0 12px}
+.fx{background:rgba(56,189,248,.07);border:1px solid var(--bd);padding:8px 14px;border-radius:8px;margin-bottom:12px}
+.fx div{overflow-x:auto;overflow-y:hidden;padding:6px 0}
+.fx div+div{border-top:1px solid var(--bd)}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math;font-size:1em}
+.fw{font-size:15px;color:var(--mute);border-top:1px solid var(--bd);padding-top:12px;margin:0}
+.fw b{color:var(--res);font-weight:600}
+.code{margin-top:16px;background:var(--hud);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.code .ch{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-bottom:1px solid var(--bd)}
+.code .ch span{color:var(--mute);font-size:14px;flex:1 1 220px}
+.code pre{margin:0;padding:12px 0;overflow-x:auto;font:13px/1.7 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:#CBD5E1}
+.ln{display:block;padding:0 16px 0 13px;border-left:3px solid transparent;white-space:pre;min-height:1.7em}
+.ln.hl{background:rgba(0,242,169,.09);border-left-color:var(--acc)}
+.kw{color:#7DD3FC}.cm{color:#64748B}.lv{color:var(--acc)}
+.flow{background:var(--band);border-top:1px solid var(--bd);margin-top:clamp(28px,4vw,56px)}
+.flow h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:16px}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+@media(max-width:860px){.cols2{grid-template-columns:minmax(0,1fr)}}
+.tries{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.tries li{background:var(--hud);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;color:var(--mute);font-size:15px}
+.tries b{display:block;color:var(--ink);font-size:16px}
+@media(max-width:520px){.tries li{grid-template-columns:minmax(0,1fr)}}
+.parts{display:grid;gap:0}
+.parts div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:15px}
+.parts b{color:var(--acc);font-weight:600}
+.parts span{color:var(--mute)}
+.note{font-size:15px;margin:20px 0 0;color:var(--mute)}
+.note a{color:var(--acc)}
+</style>
+
+<header class="band"><div class="in">
+<h1>第0层：y = kx + b</h1>
+<p>一个神经元的雏形，只有 k、b 两个旋钮。左边是数据，中间是训练一步要做的全部计算，右边是损失碗。按「下一步」走一遍，或者直接拖滑块、按「训练」，方块墙、直线、碗上的绿球、公式和代码一起变。</p>
+</div></header>
+
+<section class="band main"><div class="in">
+<div class="viz">
+  <div id="wrap"><div id="load">正在加载 3D 视图…</div><div id="labels"></div><div id="inset" hidden><p>数据空间</p><svg id="insetSvg" viewBox="0 0 240 150"></svg></div><div id="tip" hidden></div></div>
+  <div class="bar">
+    <button type="button" id="prev">← 上一步</button>
+    <button type="button" id="play" class="pri">播放讲解</button>
+    <button type="button" id="next">下一步 →</button>
+    <button type="button" id="ov">总览</button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <p class="key"><i style="background:var(--pos)"></i>正数 <i style="background:var(--neg)"></i>负数，越亮、越厚绝对值越大，接近 0 的格子隐入背景。粒子：<i style="background:#7DD3FC"></i>前向计算 <i style="background:var(--gp)"></i>反向的梯度 <i style="background:var(--res)"></i>参数更新</p>
+  <div class="ctrl">
+    <div class="rd"><div><span>k</span><output id="rk">0</output></div><div><span>b</span><output id="rb">0</output></div><div class="big"><span>损失 L</span><output id="rL">0</output></div><div><span>步数</span><output id="rs">0</output></div></div>
+    <div>
+      <label class="row" for="sk"><span class="sym">k</span><input type="range" id="sk" min="-1" max="4" step="0.01" aria-label="斜率 k"><output id="vk"></output></label>
+      <label class="row" for="sb"><span class="sym">b</span><input type="range" id="sb" min="-4" max="6" step="0.01" aria-label="截距 b"><output id="vb"></output></label>
+      <label class="row" for="se"><span class="sym">η</span><input type="range" id="se" min="0" max="1000" step="1" aria-label="学习率 η"><output id="ve"></output></label>
+      <div class="zones" id="zones"></div>
+    </div>
+    <div>
+      <div class="btns"><button type="button" class="pri" id="bTrain">训练</button><button type="button" id="bStep">单步</button><button type="button" id="bRand">随机起点</button><button type="button" id="bReset">重置</button></div>
+      <div class="seg" role="group" aria-label="学习率预设"><span>η 预设</span><button type="button" data-p="small">太小</button><button type="button" data-p="ok">合适</button><button type="button" data-p="osc">震荡</button><button type="button" data-p="div">发散</button></div>
+      <p class="status" id="status"></p>
+    </div>
+  </div>
+  <div class="code">
+    <div class="ch"><b>代码</b><span>NumPy 版本，高亮的是这一步对应的行，注释里是此刻的数值</span></div>
+    <pre id="code" aria-label="梯度下降的 Python 代码"></pre>
+  </div>
+</div>
+<aside class="panel">
+  <div class="cnt" id="cnt">总览</div>
+  <h2 id="st">全程总览</h2>
+  <p id="sd">第0层只有一个"神经元"：ŷ = kx + b。</p>
+  <div class="fx" id="sf"></div>
+  <p class="fw" id="fw"></p>
+</aside>
+</div></section>
+
+<section class="band flow"><div class="in cols2">
+<div>
+  <h2>三个小实验</h2>
+  <ol class="tries">
+    <li><span><b>调出发散</b>选"发散"后连按"单步"：绿球越过碗底，落点一次比一次高，最后飞出碗外。</span><button type="button" data-try="div">设好这个场景</button></li>
+    <li><span><b>只动一个旋钮</b>只拖 k：直线绕着一点转，残差方块此消彼长；只拖 b：直线整体上下平移。哪个对 L 影响更大？</span><button type="button" data-try="slice">设好这个场景</button></li>
+    <li><span><b>比较两个起点</b>从碗的左前角和右后角各训练一次：两条路径都先沿陡的 k 方向冲下去，再沿平缓的 b 方向慢慢走到碗底。</span><button type="button" data-try="two">设好这个场景</button></li>
+  </ol>
+</div>
+<div>
+  <h2>这些零件后面去哪了</h2>
+  <div class="parts">
+    <div><b>ŷ = kx + b</b><span>第 1 层变成 w·x + b，第 3 层变成 Wx + b，Transformer 里的 Q = X·W_Q 也是它。</span></div>
+    <div><b>残差和损失</b><span>每一层都要算"差多少"；预测下一个字时，损失换成交叉熵。</span></div>
+    <div><b>梯度</b><span>两个参数可以手推；第 4 层靠链式法则（反向传播）自动算出所有参数的梯度。</span></div>
+    <div><b>更新一步</b><span>训练 GPT 也是这一步，只是换成 Adam 这类改进版。</span></div>
+    <div><b>损失碗</b><span>只有这一层能画全。参数一多，碗就成了上亿维的地形，只能顺着梯度摸着走。</span></div>
+  </div>
+  <p class="note">下一层：<a href="layer1-dot.html">第1层 从 kx 到 w·x</a>。终点是 <a href="summary.html">汇总层 · Transformer 数据流动</a>：里面每一面方块墙，都是这一层的零件复合出来的。</p>
+</div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock=()=>performance.now()/1000;
+const wrap=$('#wrap'),LB=$('#labels'),tip=$('#tip');
+
+/* ---------- 数据与数学 ---------- */
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const R0=rng(20261215);
+const gauss=r=>{let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const N=12,XS=[],YS=[];
+for(let i=0;i<N;i++){const x=-4+8*(i+.5)/N+(R0()-.5)*.45;XS.push(+x.toFixed(2));YS.push(+(1.6*x+1.2+gauss(R0)*.9).toFixed(2))}
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const Sx=mean(XS),Sy=mean(YS),Sxx=mean(XS.map(x=>x*x)),Sxy=mean(XS.map((x,i)=>x*YS[i])),Syy=mean(YS.map(y=>y*y));
+const loss=(k,b)=>k*k*Sxx+b*b+Syy+2*k*b*Sx-2*k*Sxy-2*b*Sy;
+const grad=(k,b)=>[2*(k*Sxx+b*Sx-Sxy),2*(k*Sx+b-Sy)];
+const KS=(Sxy-Sx*Sy)/(Sxx-Sx*Sx),BS=Sy-KS*Sx,LS=loss(KS,BS);
+const disc=Math.sqrt((Sxx-1)**2+4*Sx*Sx),A1=(Sxx+1+disc)/2,A2=(Sxx+1-disc)/2;
+const LMAX=2*A1,ETA_OSC=1/LMAX,ETA_CRIT=2/LMAX;
+const KMIN=-1,KMAX=4,BMIN=-4,BMAX=6,START=[-.5,-2.5];
+const ETA_MIN=.002,ETA_MAX=.6;
+const LCAP=Math.max(loss(KMIN,BMIN),loss(KMIN,BMAX),loss(KMAX,BMIN),loss(KMAX,BMAX));
+const inDom=(k,b,m=0)=>k>=KMIN-m&&k<=KMAX+m&&b>=BMIN-m&&b<=BMAX+m;
+const etaFromPos=p=>ETA_MIN*Math.pow(ETA_MAX/ETA_MIN,p/1000),posFromEta=e=>Math.log(e/ETA_MIN)/Math.log(ETA_MAX/ETA_MIN)*1000;
+const PRESETS={small:.005,ok:.05,osc:+(.9*ETA_CRIT).toFixed(3),div:+(1.08*ETA_CRIT).toFixed(3)};
+const fmt=(v,d=2)=>{if(!isFinite(v))return '∞';const a=Math.abs(v);const s=a>=1e5?a.toExponential(1):a.toFixed(d);return(v<0&&+s!==0?'−':'')+s};
+const tx=(v,d=2)=>{const t=fmt(v,d);return t[0]==='−'?`{-${t.slice(1)}}`:t};
+const par=(v,d=2)=>v<0?`(${tx(v,d)})`:tx(v,d);
+const SUBS='₀₁₂₃₄₅₆₇₈₉',sub=n=>String(n).split('').map(c=>SUBS[c]).join('');
+
+const S={k:START[0],b:START[1],k0:START[0],b0:START[1],eta:.05,step:0,running:false,diverged:false,done:false,maxed:false,speed:15,hist:[],trail:[],ghost:[],upd:null,pend:0,queue:null};
+let dirty=true,acc=0,focus=null,cur=0,playing=false,lastT=0,G=null;
+const C={};
+function vals(){
+  const {k,b}=S,yh=XS.map(x=>k*x+b),e=yh.map((v,i)=>v-YS[i]),e2=e.map(v=>v*v),ex=e.map((v,i)=>v*XS[i]);
+  const L=mean(e2),gk=2*mean(ex),gb=2*mean(e);
+  return {L,gk,gb,yh,e,t:{X:XS,Y:YS,YH:yh,E:e,E2:e2,EX:ex,L:[L],GK:[gk],GB:[gb],K:[k],B:[b]}};
+}
+let V=vals();
+function setStart(k,b){
+  if(S.trail.length>1)S.ghost=S.trail.slice();
+  S.k=S.k0=k;S.b=S.b0=b;S.step=0;S.hist=[loss(k,b)];S.trail=[[k,b]];
+  S.diverged=S.done=S.maxed=false;S.upd=null;dirty=true;
+}
+function doStep(flash){
+  if(S.diverged)return;
+  const [gk,gb]=grad(S.k,S.b),k0=S.k,b0=S.b;
+  S.k-=S.eta*gk;S.b-=S.eta*gb;S.step++;
+  const L=loss(S.k,S.b);S.hist.push(L);S.trail.push([S.k,S.b]);S.upd={k0,b0,gk,gb,eta:S.eta};dirty=true;
+  if(flash&&G){const t=clock();G.T.K.flash=G.T.B.flash=t}
+  if(!isFinite(L)||!inDom(S.k,S.b,.3)){S.diverged=true;S.running=false;S.queue=null;return}
+  const [nk,nb]=grad(S.k,S.b);
+  if(Math.hypot(nk,nb)<.004){
+    S.done=true;S.running=false;
+    if(S.queue){const q=S.queue;S.queue=null;setTimeout(()=>{setStart(q[0],q[1]);S.running=true;acc=1},600)}
+  }else if(S.step>=1000){S.maxed=true;S.running=false}
+}
+
+/* ---------- 步骤 ---------- */
+const LV=v=>`\\textcolor{#00F2A9}{${tx(v)}}`;
+const STEPS=[
+{t:'全程总览',all:1,show:[],fl:[],code:[],
+ d:'第0层只有一个"神经元"：ŷ = kx + b，两个旋钮 k、b。左边是数据，中间是训练一步要做的全部计算，右边是损失碗。按「下一步」走一遍：数据 → 预测 → 残差 → 损失 → 梯度 → 更新，转一圈就是训练一步；最后到损失碗上，看几百步连起来是什么样。',
+ f:()=>['\\hat y = kx + b',`L = \\frac{1}{12}\\sum_{i=1}^{12}(\\hat y_i - y_i)^2 = ${LV(V.L)}`,'k \\leftarrow k - \\eta\\,\\frac{\\partial L}{\\partial k},\\qquad b \\leftarrow b - \\eta\\,\\frac{\\partial L}{\\partial b}'],
+ fw:'这一层的五个零件——模型、残差、损失、梯度、更新——后面每一层都会原样用到，到第 5 层的 Transformer 也一样。'},
+{t:'数据',show:['plotPts','X','Y'],fo:['plot','X','Y'],fl:[['pts','X','p2c'],['pts','Y','p2c']],code:[2,3],
+ d:'12 个样本 (xᵢ, yᵢ)。生成它们时用的是 y = 1.6x + 1.2 再加一点随机噪声，但模型并不知道这条规律，它只看得到这些点。每个点拆成两个数：x 放进输入列，y 放进真实值列。冰蓝是正数，琥珀橙是负数。',
+ f:i=>[`(x_{${i+1}},\\ y_{${i+1}}) = (${LV(XS[i])},\\ ${LV(YS[i])})`,'\\text{生成规律（模型看不到）：}\\ y = 1.6x + 1.2 + \\text{噪声}'],
+ fw:'第 1 层里 x 不再是一个数，而是一串数（一个向量）；到 Transformer，输入是一整句话的嵌入矩阵 X。'},
+{t:'模型：ŷ = kx + b',show:['K','B','YH','plotLine'],fo:['plot','X','K','YH'],fl:[['X','YH','row'],['K','YH','bc'],['B','YH','bc']],code:[5,6,10],
+ d:'模型就是一个带两个旋钮的函数：每个 x 乘上 k 再加 b，得到预测 ŷ。12 个样本共用同一组 k、b，所以连线从 k、b 连到每一行。左边的绿线就是这个函数的图像；拖动下方的 k、b 滑块，绿线、ŷ 列和公式一起变。',
+ f:i=>[`\\hat y = kx + b = ${LV(S.k)}\\,x ${S.b<0?'-':'+'} ${LV(Math.abs(S.b))}`,`\\hat y_{${i+1}} = ${tx(S.k)}\\times${par(XS[i])} ${S.b<0?'-':'+'} ${tx(Math.abs(S.b))} = ${LV(V.yh[i])}`],
+ fw:'kx + b 就是一个神经元：第 1 层变成 w·x + b，第 3 层变成 Wx + b，Transformer 里的 Q = X·W_Q 也是它。'},
+{t:'残差',show:['E','plotRes'],fo:['plot','YH','Y','E'],fl:[['YH','E','row'],['Y','E','row']],code:[11],
+ d:'每个样本的预测减去真实值，得到残差 e = ŷ − y：冰蓝表示预测偏高，琥珀橙表示预测偏低。左边每条竖线就是一个残差，线越长差得越多。点任意一个格子或数据点，可以追踪那一个样本。',
+ f:i=>[`e_{${i+1}} = \\hat y_{${i+1}} - y_{${i+1}} = ${tx(V.yh[i])} - ${par(YS[i])} = ${LV(V.e[i])}`],
+ fw:'残差就是"差多少"。后面每一层训练，都是从"预测和答案差多少"开始的。'},
+{t:'损失',show:['E2','L','plotSq'],fo:['plot','E','E2','L'],fl:[['E','E2','row'],['E2','L','all']],code:[12],
+ d:'把每个残差平方：正负都变成正的，大的错误被放大。再取平均，就是损失 L（均方误差）。左边每个残差画成一个正方形，L 就是这些方块的平均面积。训练的目标只有一个：让 L 变小。',
+ f:i=>[`L = \\frac{1}{12}\\sum_{i=1}^{12} e_i^2 = ${LV(V.L)}`,`e_{${i+1}}^2 = ${par(V.e[i])}^2 = ${tx(V.e[i]**2)}`],
+ fw:'这里用均方误差；到预测下一个字时换成交叉熵（猜错的代价），但"损失越小越好"不变。'},
+{t:'梯度',show:['EX','GK','GB'],fo:['X','E','EX','GK','GB'],fl:[['E','EX','row','g'],['X','EX','row','g'],['EX','GK','all','g'],['E','GB','all','g']],code:[13,14],
+ d:'梯度回答"往哪边拧、拧多少"：∂L/∂k 是 k 增加一点点时 L 怎么变，∂L/∂b 同理。它们只用到残差和输入：e·x 的平均决定 k 的梯度，e 的平均决定 b 的梯度。品红色的粒子从损失往回流，这就是"反向"。梯度为正，说明该把参数调小。',
+ f:()=>[`\\frac{\\partial L}{\\partial k} = \\frac{2}{12}\\sum_{i=1}^{12} e_i\\,x_i = ${LV(V.gk)}`,`\\frac{\\partial L}{\\partial b} = \\frac{2}{12}\\sum_{i=1}^{12} e_i = ${LV(V.gb)}`],
+ fw:'两个参数的梯度可以手推；到第 4 层，参数成千上万，要靠链式法则（反向传播）自动算出来。'},
+{t:'更新一步',show:[],fo:['K','B','YH','E2','L','GK','GB'],fl:[['GK','K','all','u'],['GB','B','all','u']],code:[15,16],
+ d:'每个参数沿梯度的反方向走一小步：k ← k − η·∂L/∂k，b 同理。η 是学习率，决定步子多大。k、b 闪一下绿光，就是刚被更新过；新的 k、b 让直线转了一点，η 合适时损失也跟着变小。从「模型」到这里，就是训练的一次循环。',
+ f:()=>{const u=!S.pend&&S.upd?S.upd:{k0:S.k,b0:S.b,gk:V.gk,gb:V.gb,eta:S.eta};
+   return [`k \\leftarrow ${tx(u.k0)} - ${tx(u.eta,3)}\\times${par(u.gk)} = ${LV(u.k0-u.eta*u.gk)}`,`b \\leftarrow ${tx(u.b0)} - ${tx(u.eta,3)}\\times${par(u.gb)} = ${LV(u.b0-u.eta*u.gb)}`]},
+ fw:'训练 GPT 也是这一步：所有参数沿梯度反方向走一小步，只是换成 Adam 这类改进版。'},
+{t:'损失碗',show:['bowl'],fo:['L','bowl'],dir:'b',fl:[['L','ball','ball']],code:[9,15,16],
+ d:'只有两个参数时，可以把每一组 (k, b) 的损失都算出来，画成一只碗：碗上每个点都是一条直线，绿球是当前这条，碗底是最好的那条。按「训练」，绿球沿最陡的方向往下滚，左上角小图里的直线同时转到最佳位置。试试把 η 调大：先来回震荡，再大就会飞出碗外。',
+ f:()=>[`L(${tx(S.k)},\\ ${tx(S.b)}) = ${LV(V.L)}`,`\\text{碗底：}\\ k^* = ${tx(KS)},\\ b^* = ${tx(BS)}`,`L^* = ${tx(LS)}\\ \\text{（噪声本身的大小）}`],
+ fw:'只有这一层能把整个损失地形画出来。参数一多，碗就变成上亿维的地形，只能顺着梯度一步步摸着走。'}
+];
+
+/* ---------- 面板、公式、代码 ---------- */
+const dotsEl=$('#dots');
+dotsEl.innerHTML=STEPS.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${i?'第 '+i+' 步：':''}${s.t}" title="${s.t}"></button>`).join('');
+function texHTML(tex){
+  if(window.katex){try{return katex.renderToString('\\displaystyle '+tex,{output:'mathml',throwOnError:false})}catch(e){}}
+  return esc(tex);
+}
+const KW=/\b(import|as|def|return|for|in|range)\b/g;
+function renderCode(){
+  const L=[
+    ['import numpy as np'],[''],
+    ['x = np.random.uniform(-4, 4, 12)','# 12 个样本'],
+    ['y = 1.6 * x + 1.2 + np.random.randn(12)','# 生成规律加噪声，模型看不到'],[''],
+    ['def forward(x, k, b):'],
+    ['    return k * x + b','# 第0层：整个模型就这一行'],[''],
+    [`k, b, lr = ${S.k0.toFixed(2)}, ${S.b0.toFixed(2)}, ${S.eta.toFixed(3)}`,'# 起点和学习率'],
+    ['for step in range(1000):',`# → step = ${S.step}`,1],
+    ['    y_hat = forward(x, k, b)','# → 12 个预测 ŷ'],
+    ['    e = y_hat - y','# → 12 个残差'],
+    ['    loss = np.mean(e ** 2)',`# → L = ${fmt(V.L)}`,1],
+    ['    grad_k = 2 * np.mean(e * x)',`# → ${fmt(V.gk)}`,1],
+    ['    grad_b = 2 * np.mean(e)',`# → ${fmt(V.gb)}`,1],
+    ['    k -= lr * grad_k',`# → k = ${fmt(S.k)}`,1],
+    ['    b -= lr * grad_b',`# → b = ${fmt(S.b)}`,1]
+  ];
+  const w=Math.max(...L.map(l=>l[0].length))+2,hl=STEPS[cur].code;
+  $('#code').innerHTML=L.map(([c,cm,live],i)=>{
+    const code=esc(c).replace(KW,'<span class="kw">$1</span>'),pad=cm?' '.repeat(w-c.length):'';
+    return `<span class="ln${hl.includes(i)?' hl':''}">${code}${pad}${cm?`<span class="${live?'lv':'cm'}">${esc(cm)}</span>`:''}</span>`;
+  }).join('');
+}
+function renderPanel(){
+  const s=STEPS[cur],i=focus===null?0:focus;
+  $('#sf').innerHTML=s.f(i).map(t=>`<div>${texHTML(t)}</div>`).join('');
+  renderCode();
+}
+function panel(){
+  const s=STEPS[cur];
+  $('#cnt').textContent=cur?`第 ${cur} 步 / 共 ${STEPS.length-1} 步`:'总览';
+  $('#st').textContent=s.t;$('#sd').textContent=s.d;
+  $('#fw').innerHTML='<b>往后看：</b>';$('#fw').append(s.fw);
+  [...dotsEl.children].forEach((b,i)=>{b.className=i===cur?'cur':i<cur?'on':'';b.setAttribute('aria-current',i===cur?'step':'false')});
+  $('#prev').disabled=cur===0;$('#next').disabled=cur===STEPS.length-1;
+  $('#inset').hidden=!(G&&cur===7);
+  renderPanel();drawInset();
+}
+
+/* ---------- 控制条 ---------- */
+const sk=$('#sk'),sb=$('#sb'),se=$('#se');
+function trackMark(el,lo,hi,v){const p=(v-lo)/(hi-lo)*100;el.style.setProperty('--track',`linear-gradient(90deg,#1E293B 0 calc(${p}% - 1px),#F0F9FF calc(${p}% - 1px) calc(${p}% + 1px),#1E293B calc(${p}% + 1px))`)}
+trackMark(sk,KMIN,KMAX,KS);trackMark(sb,BMIN,BMAX,BS);
+{
+  const p1=posFromEta(ETA_OSC)/10,p2=posFromEta(ETA_CRIT)/10;
+  se.style.setProperty('--track',`linear-gradient(90deg,rgba(56,189,248,.55) 0 ${p1}%,rgba(240,249,255,.6) ${p1}% ${p2}%,rgba(249,115,22,.85) ${p2}%)`);
+  $('#zones').innerHTML=`<span style="left:${p1/2}%">平稳</span><span style="left:${(p1+p2)/2}%">震荡</span><span style="left:${(p2+100)/2}%">发散</span>`;
+}
+function setEta(e){S.eta=e;se.value=posFromEta(e);dirty=true}
+function ui(){
+  $('#rk').textContent=fmt(S.k);$('#rb').textContent=fmt(S.b);$('#rL').textContent=fmt(V.L);$('#rs').textContent=S.step;
+  sk.value=S.k;sb.value=S.b;$('#vk').textContent=fmt(S.k);$('#vb').textContent=fmt(S.b);$('#ve').textContent=fmt(S.eta,3);
+  const e=S.eta,el=$('#status');
+  const regime=e<ETA_OSC?'低于 1/λ<sub>max</sub>，会平稳地下坡':e<ETA_CRIT?'在 1/λ<sub>max</sub> 和 2/λ<sub>max</sub> 之间，会在 k 方向来回震荡，但最终收敛':'超过 2/λ<sub>max</sub>，每一步都会越过碗底';
+  let msg,bad=false;
+  if(S.diverged){msg=`<b>发散了。</b>η = ${fmt(e,3)} 超过 2/λ<sub>max</sub> ≈ ${fmt(ETA_CRIT,3)}，每一步都越过碗底、落得更高，参数飞出了碗。把 η 调小再试。`;bad=true}
+  else if(S.done)msg=`<b>到碗底了。</b>用了 ${S.step} 步，梯度已经接近 0，直线停在最好的位置。`;
+  else if(S.maxed)msg='<b>跑满 1000 步还没到碗底。</b>η 太小，每一步只挪一点点。';
+  else msg=`<b>η = ${fmt(e,3)}</b>：${regime}。`;
+  el.innerHTML=msg;el.classList.toggle('bad',bad);
+  $('#bTrain').textContent=S.running?'暂停':(S.diverged||S.done||S.maxed)?'从起点重来':(S.step?'继续训练':'训练');
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',Math.abs(PRESETS[b.dataset.p]-e)<1e-4));
+  renderPanel();drawInset();
+}
+function drawInset(){
+  if($('#inset').hidden)return;
+  const W=240,H=150,m=8,x0=-4.5,x1=4.5,yLo=Math.floor(Math.min(...YS)-1.5),yHi=Math.ceil(Math.max(...YS)+1.5);
+  const sx=x=>m+(x-x0)/(x1-x0)*(W-2*m),sy=y=>H-m-(y-yLo)/(yHi-yLo)*(H-2*m);
+  let g=`<line x1="${sx(0)}" x2="${sx(0)}" y1="${m}" y2="${H-m}" stroke="#1E293B"/><line x1="${m}" x2="${W-m}" y1="${sy(0)}" y2="${sy(0)}" stroke="#1E293B"/>`;
+  XS.forEach((x,i)=>{const a=sy(S.k*x+S.b),b=sy(YS[i]),dim=focus!==null&&focus!==i;g+=`<line x1="${sx(x)}" x2="${sx(x)}" y1="${Math.max(-50,Math.min(H+50,a))}" y2="${b}" stroke="${V.e[i]>=0?'#38BDF8':'#F97316'}" stroke-width="1.5" opacity="${dim?.2:.9}"/>`});
+  g+=`<clipPath id="ic"><rect x="0" y="0" width="${W}" height="${H}"/></clipPath><line clip-path="url(#ic)" x1="${sx(x0)}" x2="${sx(x1)}" y1="${sy(S.k*x0+S.b)}" y2="${sy(S.k*x1+S.b)}" stroke="#00F2A9" stroke-width="2.5"/>`;
+  XS.forEach((x,i)=>{g+=`<circle cx="${sx(x)}" cy="${sy(YS[i])}" r="3.2" fill="#F0F9FF" opacity="${focus!==null&&focus!==i?.3:1}"/>`});
+  $('#insetSvg').innerHTML=g;
+}
+
+/* ---------- 3D ---------- */
+const CS=.3,BX=.27,HC=N*CS;
+const PX0=-11,PX1=-2.6,PY0=-3,PY1=3,XL=-4.5,XH=4.5;
+const yLo=Math.floor(Math.min(...YS)-1.5),yHi=Math.ceil(Math.max(...YS)+1.5);
+const wx=x=>PX0+(x-XL)/(XH-XL)*(PX1-PX0),wy=y=>PY0+(y-yLo)/(yHi-yLo)*(PY1-PY0);
+const BCX=17.6,FLOOR=-3.4,HY=6,WX=8,WZ=8;
+const hOf=L=>Math.min(Math.max(L,0),LCAP)/LCAP*HY;
+const TDEF=[
+  ['X','x','输入','div',5,0,0],['K','k','','par',4,1.15,2.75,.5],['B','b','','par',6,2.05,2.75,.5],
+  ['YH','ŷ','预测','div',9,3.1,0],['Y','y','真实值','div',9,4.0,0],['E','e','残差','div',6,6.0,0],
+  ['E2','e²','平方','sq',25,8.0,0],['L','L','损失','loss',LCAP,10.0,0,.56],
+  ['EX','e·x','','div',20,8.0,-4.7],['GK','∂L/∂k','','par',25,10.0,-3.95,.46],['GB','∂L/∂b','','par',10,10.0,-5.35,.46]
+];
+let v3,M4,tc,pa,Q4,UP,DIR,ODIR,BDIR,toW,onS;
+function initColors(){const H=x=>new THREE.Color(x);Object.assign(C,{scene:H(0x060A14),zero:H(0x0E1729),pos:H(0x38BDF8),neg:H(0xF97316),posC:H(0xE0F2FE),negC:H(0xFFEDD5),pPos:H(0x7DD3FC),pNeg:H(0xF5B37F),ice:H(0xF0F9FF),line:H(0x1E293B),grn:H(0x34D399),acc:H(0x00F2A9),gP:H(0xF43F5E),gN:H(0xC084FC),cP:H(0x3B9ED8),cN:H(0xE69156)})}
+function litMat(){const m=new THREE.MeshLambertMaterial({color:0xffffff});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.6;')};return m}
+function voxMat(){
+  return new THREE.ShaderMaterial({
+    uniforms:{uAlpha:{value:.75}},
+    vertexShader:`varying vec3 vCol;varying vec3 vN;varying vec3 vV;
+void main(){
+  vCol=vec3(1.0);
+  #ifdef USE_INSTANCING_COLOR
+  vCol=instanceColor;
+  #endif
+  vec4 p=vec4(position,1.0);vec3 n=normal;
+  #ifdef USE_INSTANCING
+  p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+  #endif
+  vec4 mv=modelViewMatrix*p;vN=normalize(normalMatrix*n);vV=normalize(-mv.xyz);
+  gl_Position=projectionMatrix*mv;
+}`,
+    fragmentShader:`uniform float uAlpha;varying vec3 vCol;varying vec3 vN;varying vec3 vV;
+void main(){
+  float ndv=abs(dot(normalize(vN),normalize(vV)));
+  gl_FragColor=vec4(vCol*(0.68+0.27*ndv),uAlpha);
+}`,
+    transparent:true,depthWrite:false
+  });
+}
+function init3D(){
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  wrap.insertBefore(renderer.domElement,wrap.firstChild);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.1,400);
+  camera.position.set(4,6,30);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.09;controls.screenSpacePanning=true;controls.maxDistance=160;controls.minDistance=1.5;
+  scene.add(new THREE.HemisphereLight(0xdbeafe,0x1e293b,.6));
+  const dl=new THREE.DirectionalLight(0xffffff,.5);dl.position.set(3,8,8);scene.add(dl);
+  initColors();
+  scene.background=C.scene.clone();scene.fog=new THREE.Fog(C.scene.getHex(),30,100);
+  const geoC=new THREE.BoxGeometry(BX,BX,1);geoC.translate(0,0,.5);
+  const pm=new THREE.InstancedMesh(new THREE.SphereGeometry(.035,12,8),new THREE.MeshBasicMaterial({color:0xffffff}),1000);
+  for(let i=0;i<1000;i++)pm.setColorAt(i,C.ice);
+  pm.frustumCulled=false;pm.count=0;scene.add(pm);
+  const grid=new THREE.GridHelper(200,200);grid.material.vertexColors=false;grid.material.transparent=true;grid.material.opacity=.45;grid.material.color.copy(C.line);grid.position.set(5,-7.4,0);scene.add(grid);
+  v3=new THREE.Vector3();M4=new THREE.Matrix4();tc=new THREE.Color();pa=new THREE.Vector3();Q4=new THREE.Quaternion();UP=new THREE.Vector3(0,1,0);
+  DIR=new THREE.Vector3(.2,.16,1).normalize();ODIR=new THREE.Vector3(-.12,.5,1).normalize();BDIR=new THREE.Vector3(.12,.62,1).normalize();
+  toW=(k,b,y)=>new THREE.Vector3(BCX+((k-KMIN)/(KMAX-KMIN)-.5)*WX,y,-((b-BMIN)/(BMAX-BMIN)-.5)*WZ);
+  onS=(k,b,lift=0)=>toW(k,b,FLOOR+hOf(loss(k,b))+lift);
+  G={renderer,scene,camera,controls,geoC,mat:litMat(),wm:voxMat(),pm,grid,
+     lnm:new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}),
+     T:{},list:[],grp:[],labels:[],lines:[],conns:[],parts:[],BOX:{},tw:null,moved:false,W:0,H:0,pAct:false,disp:{k:S.k,b:S.b},ballPos:new THREE.Vector3()};
+  controls.addEventListener('start',()=>{G.tw=null;G.moved=true});
+}
+function lab(html,x,y,z,tid,cls,small,title){
+  const el=document.createElement('div');el.className='lb '+(cls||'');el.innerHTML=html;el.hidden=true;LB.appendChild(el);
+  const L={el,p:new THREE.Vector3(x,y,z),tid,small:small||0,title,on:false,far:false};G.labels.push(L);return L;
+}
+const cellP=(t,r,z)=>t.sz?new THREE.Vector3(t.x,t.y,z===undefined?t.sz/2:z):new THREE.Vector3(t.px[r],t.py[r],z===undefined?.12:z);
+const ptPos=r=>new THREE.Vector3(wx(XS[r]),wy(YS[r]),.1);
+function grp(id,x,objs,box){const g={id,grp:true,x,objs,vis:false,at:0};G.T[id]=g;G.grp.push(g);objs.forEach(o=>{o.visible=false;G.scene.add(o)});return g}
+function segMat(mesh,i,a,b){
+  const d=v3.copy(b).sub(a),len=Math.max(d.length(),1e-4);
+  Q4.setFromUnitVectors(UP,d.multiplyScalar(1/len));
+  M4.compose(pa.copy(a).add(b).multiplyScalar(.5),Q4,new THREE.Vector3(1,len,1));
+  if(mesh.isInstancedMesh)mesh.setMatrixAt(i,M4);
+}
+function build(){
+  const {scene}=G,T=G.T;
+  /* 张量 */
+  TDEF.forEach(([id,name,sub,kind,scale,x,y,sz])=>{
+    const rows=sz?1:N,t={id,name,sub,kind,scale,x,y,sz,rows,w:sz||CS,h:sz||rows*CS,vis:false,at:0,anim:true,px:[],py:[],dep:[],data:V.t[id],flash:0};
+    for(let r=0;r<rows;r++){t.px.push(x);t.py.push(y+((rows-1)/2-r)*CS);t.dep.push(sz||.4)}
+    t.mesh=new THREE.InstancedMesh(G.geoC,kind==='sq'||kind==='loss'?G.wm:G.mat,rows);
+    t.mesh.frustumCulled=false;t.mesh.visible=false;t.mesh.userData.id=id;t.mesh.userData.t=t;
+    scene.add(t.mesh);T[id]=t;G.list.push(t);G.BOX[id]={x,y,w:t.w,h:t.h};
+    if(sz){const side=id==='K'?-1:id==='B'?1:0,L=lab(`<b>${name}</b> = <em></em>`,x+side*.95,side?y:y+sz/2+.3,sz/2,id);t.vl=L.el.querySelector('em')}
+    else lab(`<b>${name}</b><span> ${sub}</span>`,x,y+HC/2+.28,0,id,'',0,1);
+  });
+  for(let r=0;r<N;r++)lab(String(r+1),-.36,T.X.py[r],0,'X','sm',13);
+  /* 连线 */
+  const rr=rng(7),SEG=14,cq=new THREE.Vector3(),seen=new Set();
+  STEPS.forEach((s,si)=>s.fl.forEach(([a,b,type,mode])=>{
+    if(type==='p2c'||type==='ball'||seen.has(a+b))return;seen.add(a+b);
+    const A=T[a],B=T[b],pairs=[];
+    if(type==='row')for(let r=0;r<N;r++)pairs.push([r,r]);
+    else if(type==='bc')for(let r=0;r<B.rows;r++)pairs.push([0,r]);
+    else if(A.rows===1)for(let q=0;q<6;q++)pairs.push([0,0]);
+    else for(let r=0;r<A.rows;r++)pairs.push([r,0]);
+    const pos=new Float32Array(pairs.length*SEG*6);
+    pairs.forEach(([ra,rb],i)=>{
+      const p0=cellP(A,ra,A.sz?A.sz/2:.06),p2=cellP(B,rb,B.sz?B.sz/2:.06),m=p0.clone().add(p2).multiplyScalar(.5);
+      m.y+=(rr()-.5)*.6;m.z+=.15+(rr()-.5)*.5;
+      for(let s=0;s<SEG;s++)for(let e=0;e<2;e++){const u=(s+e)/SEG,k=1-u;cq.copy(p0).multiplyScalar(k*k).addScaledVector(m,2*k*u).addScaledVector(p2,u*u);pos.set([cq.x,cq.y,cq.z],(i*SEG*2+s*2+e)*3)}
+    });
+    const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(pos,3));ge.setAttribute('color',new THREE.BufferAttribute(new Float32Array(pos.length),3));
+    const ls=new THREE.LineSegments(ge,G.lnm);ls.visible=false;ls.frustumCulled=false;scene.add(ls);
+    G.conns.push({a,b,type,mode,step:si,ls,pairs,seg:SEG});
+  }));
+  /* 数据空间 */
+  const gl=[],gb=[],P=(arr,x1,y1,x2,y2)=>arr.push(x1,y1,-.05,x2,y2,-.05);
+  for(let x=-4;x<=4;x+=2)P(x===0?gb:gl,wx(x),PY0,wx(x),PY1);
+  for(let y=Math.ceil(yLo/4)*4;y<=yHi;y+=4)P(y===0?gb:gl,PX0,wy(y),PX1,wy(y));
+  P(gl,PX0,PY0,PX1,PY0);P(gl,PX0,PY1,PX1,PY1);P(gl,PX0,PY0,PX0,PY1);P(gl,PX1,PY0,PX1,PY1);
+  const seg=(arr,c,o)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:c,transparent:true,opacity:o}))};
+  const pts=new THREE.InstancedMesh(G.geoC,G.wm,N);pts.frustumCulled=false;pts.userData.id='pts';
+  for(let r=0;r<N;r++)pts.setColorAt(r,C.ice);
+  G.pts=pts;
+  grp('plotPts',PX0,[seg(gl,0x1E293B,1),seg(gb,0x334155,1),pts]);
+  lab('<b>数据空间</b><span> 12 个样本</span>',(PX0+PX1)/2,PY1+.45,0,'plotPts','',0,1);
+  for(let x=-4;x<=4;x+=2)lab(String(x).replace('-','−'),wx(x),PY0-.32,0,'plotPts','sm',3);
+  for(let y=Math.ceil(yLo/4)*4;y<=yHi;y+=4)lab(String(y).replace('-','−'),PX0-.38,wy(y),0,'plotPts','sm',3);
+  lab('<i>x</i>',PX1+.3,wy(0),0,'plotPts','sm');lab('<i>y</i>',wx(0),PY1+.25,0,'plotPts','sm');
+  G.line=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,10),new THREE.MeshBasicMaterial({color:0x00F2A9}));
+  grp('plotLine',PX0+1,[G.line]);
+  G.lineLab=lab('',0,0,0,'plotLine','ln');
+  G.res=new THREE.InstancedMesh(new THREE.CylinderGeometry(.024,.024,1,6),new THREE.MeshBasicMaterial({color:0xffffff}),N);G.res.frustumCulled=false;
+  for(let r=0;r<N;r++)G.res.setColorAt(r,C.pos);
+  grp('plotRes',PX0+2,[G.res]);
+  G.sq=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),N);G.sq.frustumCulled=false;
+  for(let r=0;r<N;r++)G.sq.setColorAt(r,C.pos);
+  grp('plotSq',PX0+3,[G.sq]);
+  G.BOX.plot={x:(PX0+PX1)/2,y:0,w:PX1-PX0+.9,h:PY1-PY0+1.3};
+  /* 损失碗 */
+  const SEGS=90,geo=new THREE.PlaneGeometry(WX,WZ,SEGS,SEGS);geo.rotateX(-Math.PI/2);
+  const pp=geo.attributes.position,col=new Float32Array(pp.count*3),cLow=new THREE.Color(0x7DD3FC),cMid=new THREE.Color(0x1D4E89),cHigh=new THREE.Color(0x0F172A),tmp=new THREE.Color();
+  for(let i=0;i<pp.count;i++){
+    const k=KMIN+(pp.getX(i)/WX+.5)*(KMAX-KMIN),b=BMIN+(-pp.getZ(i)/WZ+.5)*(BMAX-BMIN),L=loss(k,b);
+    pp.setY(i,FLOOR+hOf(L));pp.setX(i,pp.getX(i)+BCX);
+    const t=Math.sqrt(Math.max(0,(L-LS)/(LCAP-LS)));
+    t<.5?tmp.copy(cLow).lerp(cMid,t/.5):tmp.copy(cMid).lerp(cHigh,(t-.5)/.5);
+    col[i*3]=tmp.r;col[i*3+1]=tmp.g;col[i*3+2]=tmp.b;
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
+  const surf=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.86,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+  const rings=[],fl=[],push=(a,b)=>rings.push(a.x,a.y,a.z,b.x,b.y,b.z);
+  let v1=[Sx,A1-Sxx];const nv=Math.hypot(v1[0],v1[1]);v1=nv<1e-9?(Sxx>=1?[1,0]:[0,1]):[v1[0]/nv,v1[1]/nv];const v2=[-v1[1],v1[0]];
+  [.6,2,4.5,8,13,19,26,34,43,53,64].forEach(c=>{
+    const r1=Math.sqrt(c/A1),r2=Math.sqrt(c/A2);let prev=null;
+    for(let j=0;j<=160;j++){const t=j/160*Math.PI*2,k=KS+v1[0]*r1*Math.cos(t)+v2[0]*r2*Math.sin(t),b=BS+v1[1]*r1*Math.cos(t)+v2[1]*r2*Math.sin(t),c2=inDom(k,b)?[k,b]:null;if(c2&&prev)push(onS(prev[0],prev[1],.02),onS(k,b,.02));prev=c2}
+  });
+  [[KMIN,BMIN,KMAX,BMIN],[KMAX,BMIN,KMAX,BMAX],[KMAX,BMAX,KMIN,BMAX],[KMIN,BMAX,KMIN,BMIN]].forEach(([a,b,c,d])=>{const p=toW(a,b,FLOOR),q=toW(c,d,FLOOR);fl.push(p.x,p.y,p.z,q.x,q.y,q.z)});
+  const axis=[],pA=toW(KMIN,BMAX,FLOOR),pB=toW(KMIN,BMAX,FLOOR+HY+.3);axis.push(pA.x,pA.y,pA.z,pB.x,pB.y,pB.z);
+  const ringL=seg(rings,0xffffff,.32),floorL=seg(fl,0x334155,1),axisL=seg(axis,0x334155,1);
+  const minRing=new THREE.Mesh(new THREE.RingGeometry(.16,.24,40),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthWrite:false}));
+  minRing.rotation.x=-Math.PI/2;minRing.position.copy(onS(KS,BS,.03));
+  const mkTrail=(o)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(1100*3),3));g.setDrawRange(0,0);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x00F2A9,transparent:true,opacity:o,depthWrite:false}));l.frustumCulled=false;return l};
+  G.trail=mkTrail(.95);G.ghost=mkTrail(.3);
+  G.ball=new THREE.Mesh(new THREE.SphereGeometry(.22,32,16),new THREE.MeshLambertMaterial({color:0x00F2A9,emissive:0x00553D}));
+  G.arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(),1,0xffffff,.3,.18);G.arrow.visible=false;scene.add(G.arrow);
+  grp('bowl',BCX-4,[surf,ringL,floorL,axisL,minRing,G.trail,G.ghost,G.ball]);
+  lab('<b>参数空间</b><span> 损失碗：碗上每一点都是一条直线</span>',BCX,FLOOR+HY+.9,-WZ/2,'bowl','',0,1);
+  const ka=toW((KMIN+KMAX)/2,BMIN,FLOOR);lab('<i>k</i>',ka.x,ka.y-.2,ka.z+.7,'bowl','sm');
+  const ba=toW(KMAX,(BMIN+BMAX)/2,FLOOR);lab('<i>b</i>',ba.x+.7,ba.y-.2,ba.z,'bowl','sm');
+  lab('<i>L</i>',pB.x,pB.y+.3,pB.z,'bowl','sm');
+  const bm=onS(KS,BS,.55);lab('碗底',bm.x,bm.y,bm.z,'bowl','sm');
+  G.BOX.bowl={x:BCX,y:FLOOR+HY/2,w:WX+1.4,h:HY+1.2};
+  G.bounds=Object.keys(G.BOX);
+}
+function cw(a,b,ra,rb){
+  switch(a+'>'+b){
+    case 'X>YH':return S.k*XS[ra];case 'K>YH':return S.k*XS[rb];case 'B>YH':return S.b;
+    case 'YH>E':return V.yh[ra];case 'Y>E':return -YS[ra];
+    case 'E>E2':case 'E2>L':return V.e[ra]**2;
+    case 'E>EX':case 'X>EX':case 'EX>GK':return V.e[ra]*XS[ra];
+    case 'E>GB':return V.e[ra];
+    case 'GK>K':return -S.eta*V.gk;case 'GB>B':return -S.eta*V.gb;
+  }
+  return 0;
+}
+const colOf=(w,mode)=>mode==='g'?(w>=0?C.gP:C.gN):mode==='u'?C.grn:(w>=0?C.cP:C.cN);
+function recolorConns(){
+  G.conns.forEach(cn=>{
+    const ws=cn.pairs.map(([ra,rb])=>cw(cn.a,cn.b,ra,rb)),mx=Math.max(...ws.map(Math.abs))||1,ca=cn.ls.geometry.attributes.color,per=cn.seg*2;
+    cn.pairs.forEach(([ra,rb],i)=>{
+      const row=cn.type==='all'?ra:rb,dim=focus!==null&&N>1&&(cn.type==='all'?G.T[cn.a].rows===N:G.T[cn.b].rows===N)&&row!==focus;
+      tc.copy(colOf(ws[i],cn.mode)).multiplyScalar((.18+.82*Math.pow(Math.min(1,Math.abs(ws[i])/mx),.8))*(dim?.06:1));
+      for(let v=0;v<per;v++)ca.setXYZ(i*per+v,tc.r,tc.g,tc.b);
+    });
+    ca.needsUpdate=true;
+  });
+}
+function cellColor(t,r){
+  const v=t.data[r];
+  if(t.kind==='sq')return tc.copy(C.ice).multiplyScalar(.18+.82*Math.sqrt(Math.min(1,v/t.scale)));
+  if(t.kind==='loss')return tc.copy(C.ice).multiplyScalar(.3+.7*Math.min(1,Math.log(1+v)/Math.log(1+t.scale)));
+  if(!isFinite(v))return tc.copy(C.neg);
+  const a=Math.max(-1,Math.min(1,v/t.scale)),m=Math.abs(a);
+  tc.copy(C.zero).lerp(a<0?C.neg:C.pos,Math.min(1,Math.pow(m,.7)*1.12));
+  if(m>.64)tc.lerp(a<0?C.negC:C.posC,(m-.64)/.36*.5);
+  return tc;
+}
+function recolor(t,now){
+  for(let r=0;r<t.rows;r++){
+    cellColor(t,r);
+    if(t.flash){const q=1-(now-t.flash)/.9;if(q>0)tc.lerp(C.grn,q*.85)}
+    if(focus!==null&&t.rows===N&&r!==focus){if(t.kind==='sq')tc.multiplyScalar(.2);else tc.lerp(C.scene,.8)}
+    t.mesh.setColorAt(r,tc);
+  }
+  t.mesh.instanceColor.needsUpdate=true;
+}
+function updPlot(){
+  const {k,b}=S,cl=y=>Math.max(PY0-1.4,Math.min(PY1+1.4,y));
+  let xa=XL,xb=XH;
+  if(Math.abs(k)>1e-9){const t1=(yLo-b)/k,t2=(yHi-b)/k;xa=Math.max(XL,Math.min(t1,t2));xb=Math.min(XH,Math.max(t1,t2))}
+  if(xb>xa){segMat(G.line,0,new THREE.Vector3(wx(xa),wy(k*xa+b),.03),new THREE.Vector3(wx(xb),wy(k*xb+b),.03));G.line.matrix.copy(M4);G.line.matrixAutoUpdate=false;G.line.matrixWorldNeedsUpdate=true}
+  G.lineLab.p.set(wx(xb)-.2,wy(k*xb+b)+.42,.1);
+  G.lineLab.el.textContent=`ŷ = ${fmt(k)}x ${b<0?'−':'+'} ${fmt(Math.abs(b))}`;
+  for(let r=0;r<N;r++){
+    const px=wx(XS[r]),ya=cl(wy(V.yh[r])),yb=wy(YS[r]),s=Math.abs(ya-yb),dim=focus!==null&&focus!==r;
+    segMat(G.res,r,new THREE.Vector3(px,ya,.02),new THREE.Vector3(px,yb,.02));
+    tc.copy(V.e[r]>=0?C.pos:C.neg).multiplyScalar(dim?.18:1);G.res.setColorAt(r,tc);
+    const cx=px+s/2>PX1+.8?px-s/2:px+s/2;
+    M4.makeScale(Math.max(s,1e-4),Math.max(s,1e-4),1);M4.setPosition(cx,(ya+yb)/2,-.03);G.sq.setMatrixAt(r,M4);
+    tc.copy(V.e[r]>=0?C.pos:C.neg).multiplyScalar(dim?.15:1);G.sq.setColorAt(r,tc);
+    const f=focus===r?1.6:1;M4.makeScale(.75*f,.75*f,.2*f);M4.setPosition(px,yb,-.1*f);G.pts.setMatrixAt(r,M4);
+    tc.copy(C.ice).multiplyScalar(dim?.25:1);G.pts.setColorAt(r,tc);
+  }
+  [G.res,G.sq,G.pts].forEach(m=>{m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true});
+}
+function setTrail(obj,pts){
+  const a=obj.geometry.attributes.position.array;let n=0;
+  for(const [k,b] of pts){if(n>=1100||!inDom(k,b))break;const v=onS(k,b,.05);a[n*3]=v.x;a[n*3+1]=v.y;a[n*3+2]=v.z;n++}
+  obj.geometry.setDrawRange(0,n);obj.geometry.attributes.position.needsUpdate=true;
+}
+function refresh(now){
+  V=vals();
+  if(G){
+    G.list.forEach(t=>{
+      t.data=V.t[t.id];
+      for(let r=0;r<t.rows;r++){const v=t.data[r];t.dep[r]=t.sz||(.1+.85*Math.min(1,(isFinite(v)?Math.abs(v):t.scale)/t.scale))}
+      recolor(t,now);if(t.vis)t.anim=true;if(t.vl)t.vl.textContent=fmt(t.data[0]);
+    });
+    recolorConns();updPlot();setTrail(G.trail,S.trail);setTrail(G.ghost,S.ghost);
+  }
+  ui();
+}
+function upd(t,now){
+  let done=true;t.mesh.visible=t.vis;
+  const f=t.sz?t.sz/BX:1;
+  for(let r=0;r<t.rows;r++){
+    let s=0;
+    if(t.vis){const k=(now-t.at-r*.03)/.35;s=k<=0?0:k>=1?1:1-(1-k)**3;if(k<1)done=false}
+    const z=Math.max(s,1e-4);
+    M4.makeScale(z*f,z*f,z*t.dep[r]);M4.setPosition(t.px[r],t.py[r],0);t.mesh.setMatrixAt(r,M4);
+  }
+  t.mesh.instanceMatrix.needsUpdate=true;if(done)t.anim=false;
+}
+function spawnP(a,b,dl,col){
+  if(G.parts.length>=1000)return;
+  const d=a.distanceTo(b),m=a.clone().add(b).multiplyScalar(.5);m.y+=.25+d*.1;m.z+=.9+d*.04;
+  G.parts.push({a,b,m,col,s:clock()+dl,d:.85+Math.random()*.35});
+}
+function spawnFlow([a,b,type,mode],dl){
+  const R=Math.random,jit=()=>dl+R()*.55,rows=focus===null?[...Array(N).keys()]:[focus];
+  if(type==='p2c'){const B=G.T[b];rows.forEach(r=>{for(let k=0;k<2;k++)spawnP(ptPos(r),cellP(B,r),jit(),C.ice)});return}
+  const A=G.T[a];
+  if(type==='ball'){for(let k=0;k<16;k++)spawnP(cellP(A,0),G.ballPos.clone(),jit(),C.ice);return}
+  const B=G.T[b];
+  if(type==='row')rows.forEach(r=>{for(let k=0;k<2;k++)spawnP(cellP(A,r),cellP(B,r),jit(),colOf(cw(a,b,r,r),mode))});
+  else if(type==='bc')rows.forEach(r=>{for(let k=0;k<2;k++)spawnP(cellP(A,0),cellP(B,r),jit(),colOf(cw(a,b,0,r),mode))});
+  else if(A.rows===1){for(let k=0;k<16;k++)spawnP(cellP(A,0),cellP(B,0),jit(),colOf(cw(a,b,0,0),mode))}
+  else rows.forEach(r=>{for(let k=0;k<2;k++)spawnP(cellP(A,r),cellP(B,0),jit(),colOf(cw(a,b,r,0),mode))});
+}
+function updParts(now){
+  const P=G.parts,pm=G.pm;let k=0;
+  for(let i=0;i<P.length;i++){
+    const p=P[i],u=(now-p.s)/p.d;if(u>1)continue;P[k++]=p;
+    if(u<0)M4.makeScale(1e-4,1e-4,1e-4);
+    else{const a=1-u,s=.75+.45*Math.sin(Math.PI*u);pa.copy(p.a).multiplyScalar(a*a).addScaledVector(p.m,2*a*u).addScaledVector(p.b,u*u);M4.makeScale(s,s,s).setPosition(pa)}
+    pm.setMatrixAt(k-1,M4);pm.setColorAt(k-1,p.col);
+  }
+  P.length=k;pm.count=k;pm.instanceMatrix.needsUpdate=true;pm.instanceColor.needsUpdate=true;G.pAct=k>0;
+}
+function fitIds(ids,dir,kk){
+  const c=G.camera;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  ids.forEach(id=>{const t=G.BOX[id];x0=Math.min(x0,t.x-t.w/2);x1=Math.max(x1,t.x+t.w/2);y0=Math.min(y0,t.y-t.h/2);y1=Math.max(y1,t.y+t.h/2)});
+  x0-=.9;x1+=1.3;y0-=.7;y1+=.8;
+  const tg=new THREE.Vector3((x0+x1)/2,(y0+y1)/2,0),tn=Math.tan(c.fov*Math.PI/360);
+  const d=Math.max((y1-y0)/2/tn,(x1-x0)/2/tn/c.aspect,3.4)*(kk||1.05);
+  return {p:tg.clone().addScaledVector(dir,d),t:tg};
+}
+function ovFit(){
+  if(G.camera.aspect>=1.05)return fitIds(G.bounds,ODIR,1.04);
+  const f=fitIds(G.bounds,ODIR,1);
+  f.p=f.t.clone().addScaledVector(new THREE.Vector3(-.8,.55,.85).normalize(),33*.95);return f;
+}
+const curFit=()=>{const s=STEPS[cur];return s.all?ovFit():fitIds(s.fo,s.dir==='b'?BDIR:DIR,s.dir==='b'?1.5:1.05)};
+function flyTo(f,dur){G.tw={p0:G.camera.position.clone(),t0:G.controls.target.clone(),p1:f.p,t1:f.t,s:clock(),d:RM?0:dur}}
+function go(i,anim){
+  i=Math.max(0,Math.min(STEPS.length-1,i));
+  if(S.pend){S.pend=0;doStep(true)}
+  const prev=cur;cur=i;lastT=clock();
+  panel();
+  if(!G){if(i===6&&prev===5)doStep(false);return}
+  if(RM)anim=false;
+  const now=clock(),s=STEPS[i],fresh=new Set(),at={};
+  STEPS.forEach((st,k)=>st.show.forEach(id=>{
+    const t=G.T[id];
+    if(s.all){if(!t.vis){t.vis=true;t.at=anim?now+.15+(t.x+12)*.03:now-9;t.anim=true}else if(t.at>now+3){t.at=now-9;t.anim=true}}
+    else if(k<i||(k===i&&!anim)){if(!t.vis||t.at>now){t.vis=true;t.at=now-9;t.anim=true}}
+    else if(k===i){fresh.add(id);t.vis=true;t.anim=true}
+    else if(t.vis){t.vis=false;t.anim=true}
+  }));
+  G.parts.length=0;G.pAct=true;
+  if(anim&&!s.all){
+    const st=f=>fresh.has(f[0])?at[f[0]]+.3:0;
+    s.show.forEach(id=>{let a=.1;s.fl.forEach(f=>{if(f[1]===id)a=Math.max(a,st(f)+.8)});at[id]=a;G.T[id].at=now+a});
+    s.fl.forEach(f=>spawnFlow(f,st(f)));
+  }
+  if(i===6&&prev===5){if(anim)S.pend=now+1.05;else doStep(true)}
+  G.moved=false;flyTo(curFit(),1.1);dirty=true;
+}
+function placeLabels(now){
+  const w=G.W,h=G.H,cp=G.camera.position,ppu=h/(2*Math.tan(G.camera.fov*Math.PI/360));
+  for(const L of G.labels){
+    const t=G.T[L.tid];let show=t.vis&&now>=t.at+.2;
+    if(show){v3.copy(L.p).project(G.camera);if(v3.z>1||Math.abs(v3.x)>1.15||Math.abs(v3.y)>1.15)show=false}
+    let ds=0;if(show){ds=cp.distanceTo(L.p);show=L.small?ppu*CS/ds>=L.small:ds<70}
+    if(show&&L.title){const far=ppu*2/ds<120;if(far!==L.far){L.el.classList.toggle('far',far);L.far=far}}
+    if(show!==L.on){L.el.hidden=!show;L.on=show}
+    if(show)L.el.style.transform=`translate(${((v3.x+1)/2*w).toFixed(1)}px,${((1-v3.y)/2*h).toFixed(1)}px) translate(-50%,-50%)`;
+  }
+}
+function tipText(id,r){
+  const s=sub(r+1);
+  switch(id){
+    case 'X':return `x${s} = ${fmt(XS[r])}`;
+    case 'Y':return `y${s} = ${fmt(YS[r])}（真实值）`;
+    case 'YH':return `ŷ${s} = k·x${s} + b = ${fmt(V.yh[r])}`;
+    case 'E':return `e${s} = ŷ${s} − y${s} = ${fmt(V.e[r])}（${V.e[r]>=0?'预测偏高':'预测偏低'}）`;
+    case 'E2':return `e${s}² = ${fmt(V.e[r]**2)}`;
+    case 'EX':return `e${s}·x${s} = ${fmt(V.e[r]*XS[r])}`;
+    case 'L':return `L = ${fmt(V.L)}`;case 'GK':return `∂L/∂k = ${fmt(V.gk)}`;case 'GB':return `∂L/∂b = ${fmt(V.gb)}`;
+    case 'K':return `k = ${fmt(S.k)}`;case 'B':return `b = ${fmt(S.b)}`;
+    case 'pts':return `样本 ${r+1}：x = ${fmt(XS[r])}，y = ${fmt(YS[r])}`;
+  }
+  return '';
+}
+let ray,mp,hoverEv=null,downAt=null;
+function pick(e){
+  const r=wrap.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mp,G.camera);
+  const objs=G.list.filter(t=>t.vis).map(t=>t.mesh);if(G.T.plotPts.vis)objs.push(G.pts);
+  const h=ray.intersectObjects(objs)[0];
+  if(!h)return null;return {id:h.object.userData.id,r:h.instanceId||0,x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function showTip(p){
+  if(!p){tip.hidden=true;return}
+  tip.textContent=tipText(p.id,p.r);tip.hidden=false;
+  const x=Math.min(p.x+14,G.W-tip.offsetWidth-6),y=p.y+18>G.H-34?p.y-38:p.y+18;
+  tip.style.transform=`translate(${Math.max(6,x)}px,${y}px)`;
+}
+function resize(){
+  const w=wrap.clientWidth,h=wrap.clientHeight;if(w===G.W&&h===G.H)return;
+  G.W=w;G.H=h;G.renderer.setSize(w,h);G.camera.aspect=w/h;G.camera.updateProjectionMatrix();
+  if(!G.moved)flyTo(curFit(),0);
+}
+let lastF=clock();
+function loop(){
+  requestAnimationFrame(loop);
+  const now=clock(),dt=Math.min(.1,now-lastF);lastF=now;
+  if(playing&&now-lastT>4.8){if(cur<STEPS.length-1)go(cur+1,true);else{playing=false;$('#play').textContent='播放讲解'}}
+  if(S.pend&&now>=S.pend){S.pend=0;doStep(true)}
+  if(S.running){acc+=dt*S.speed;let n=0;while(acc>=1&&S.running&&n<12){doStep(false);acc-=1;n++}}
+  if(dirty){dirty=false;refresh(now)}
+  if(G){
+    ['K','B'].forEach(id=>{const t=G.T[id];if(t.flash){recolor(t,now);if(now-t.flash>.9)t.flash=0}});
+    const tw=G.tw;
+    if(tw){let k=tw.d?Math.min(1,(now-tw.s)/tw.d):1;k=k<.5?4*k**3:1-(-2*k+2)**3/2;G.camera.position.lerpVectors(tw.p0,tw.p1,k);G.controls.target.lerpVectors(tw.t0,tw.t1,k);if(k>=1)G.tw=null}
+    G.controls.update();
+    const dd=G.camera.position.distanceTo(G.controls.target);G.scene.fog.near=dd*.85;G.scene.fog.far=dd*3;
+    G.list.forEach(t=>{if(t.anim)upd(t,now)});
+    G.grp.forEach(g=>{const on=g.vis&&now>=g.at;g.objs.forEach(o=>{o.visible=on})});
+    G.conns.forEach(cn=>{const t=G.T[cn.b];cn.ls.visible=(STEPS[cur].all||cur>=cn.step)&&t.vis&&now>=t.at});
+    const D=G.disp,f=Math.min(1,dt*(S.running&&S.speed>20?30:12));D.k+=(S.k-D.k)*f;D.b+=(S.b-D.b)*f;
+    const okB=inDom(D.k,D.b)&&isFinite(D.k+D.b);
+    if(okB){G.ballPos.copy(onS(D.k,D.b,.22));G.ball.position.copy(G.ballPos)}
+    G.ball.visible=G.ball.visible&&okB;
+    const [gk,gb]=grad(D.k,D.b),nk=D.k-S.eta*gk,nb=D.b-S.eta*gb,e=toW(nk,nb,FLOOR+hOf(loss(nk,nb))+.22),d=e.sub(G.ballPos),len=d.length();
+    G.arrow.visible=G.T.bowl.vis&&okB&&!S.diverged&&len>.08;
+    if(G.arrow.visible){G.arrow.position.copy(G.ballPos);G.arrow.setDirection(d.normalize());G.arrow.setLength(Math.min(len,6),Math.min(.34,len*.4),Math.min(.2,len*.25))}
+    if(G.parts.length||G.pAct)updParts(now);
+    placeLabels(now);
+    if(hoverEv){showTip(pick(hoverEv));hoverEv=null}
+    G.renderer.render(G.scene,G.camera);
+  }
+}
+
+/* ---------- 事件 ---------- */
+function setPlay(p){playing=p;$('#play').textContent=p?'暂停讲解':'播放讲解';if(p)go(cur>=STEPS.length-1?1:cur+1,true)}
+function setFocus(f){focus=f;dirty=true}
+dotsEl.onclick=e=>{const b=e.target.closest('button');if(b){setPlay(false);go(+b.dataset.i,true)}};
+$('#prev').onclick=()=>{setPlay(false);go(cur-1,true)};
+$('#next').onclick=()=>{setPlay(false);go(cur+1,true)};
+$('#ov').onclick=()=>{setPlay(false);go(0,true)};
+$('#play').onclick=()=>setPlay(!playing);
+const stopTrain=()=>{S.running=false;S.queue=null};
+sk.addEventListener('input',()=>{stopTrain();setStart(+sk.value,+sb.value)});
+sb.addEventListener('input',()=>{stopTrain();setStart(+sk.value,+sb.value)});
+se.addEventListener('input',()=>{S.eta=+etaFromPos(+se.value).toFixed(4);dirty=true});
+$('#bTrain').onclick=()=>{
+  if(S.running){stopTrain();dirty=true;return}
+  if(S.diverged||S.done||S.maxed)setStart(S.k0,S.b0);
+  S.running=true;acc=1;dirty=true;
+};
+$('#bStep').onclick=()=>{stopTrain();if(S.diverged||S.done||S.maxed)setStart(S.k0,S.b0);doStep(true)};
+$('#bRand').onclick=()=>{stopTrain();let k,b;do{k=KMIN+Math.random()*(KMAX-KMIN);b=BMIN+Math.random()*(BMAX-BMIN)}while(loss(k,b)<LS+18);setStart(+k.toFixed(2),+b.toFixed(2))};
+$('#bReset').onclick=()=>{stopTrain();S.ghost=[];S.trail=[];setEta(.05);setStart(START[0],START[1])};
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>setEta(PRESETS[b.dataset.p])));
+document.querySelectorAll('[data-try]').forEach(b=>b.addEventListener('click',()=>{
+  stopTrain();setPlay(false);S.ghost=[];S.trail=[];
+  const t=b.dataset.try;
+  if(t==='div'){setEta(PRESETS.div);setStart(.4,1.0);go(7,true)}
+  if(t==='slice'){setEta(.05);setStart(2.8,-2.5);go(4,true)}
+  if(t==='two'){setEta(.05);setStart(-.8,-3.6);S.queue=[3.8,5.6];S.running=true;acc=1;go(7,true)}
+  wrap.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});
+}));
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowRight'){setPlay(false);go(cur+1,true)}else if(e.key==='ArrowLeft'){setPlay(false);go(cur-1,true)}});
+
+/* ---------- 启动 ---------- */
+setEta(.05);setStart(START[0],START[1]);
+try{if(window.THREE&&THREE.OrbitControls){init3D();build()}}catch(e){G=null}
+if(G){
+  $('#load').remove();
+  ray=new THREE.Raycaster();mp=new THREE.Vector2();
+  const cv=G.renderer.domElement;
+  cv.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')hoverEv=e});
+  cv.addEventListener('pointerleave',()=>{tip.hidden=true});
+  cv.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+  cv.addEventListener('pointerup',e=>{
+    if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6){downAt=null;return}
+    downAt=null;const p=pick(e);showTip(p);
+    if(p&&(p.id==='pts'||G.T[p.id].rows===N))setFocus(focus===p.r?null:p.r);
+  });
+  const ro=new ResizeObserver(resize);ro.observe(wrap);
+  resize();
+}else $('#load').textContent='3D 视图没能加载（需要 WebGL），右侧的分步讲解和下方的控制仍然可用。';
+refresh(clock());
+const stepFromHash=()=>{const m=/^#s(\d+)$/.exec(location.hash);return m?Math.min(+m[1],STEPS.length-1):null};
+go(stepFromHash()??0,true);
+addEventListener('hashchange',()=>{const k=stepFromHash();if(k!==null){setPlay(false);go(k,true)}});
+if(G)loop();
+}
+</script>

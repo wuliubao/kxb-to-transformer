@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>汇总层 Transformer 数据流动</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400&family=Noto+Sans+SC:wght@400;600;900&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060A14;--hud:rgba(12,18,32,.84);--bd:#1E293B;--bd2:#334155;--ink:#E2E8F0;--mute:#94A3B8;--pos:#38BDF8;--neg:#F97316;--ice:#F0F9FF;--res:#34D399;--acc:#00F2A9;--band:#0A1222}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Sofia Sans Condensed","Noto Sans SC",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);margin-bottom:12px}
+header{padding-bottom:8px!important}
+header p{margin:0;max-width:66ch;color:var(--mute)}
+.main .in{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:980px){.main .in{grid-template-columns:minmax(0,1fr)}}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+form{display:flex;gap:8px;align-items:center;flex:1 1 280px}
+label,.lbl{font-weight:600;font-size:15px}
+input{font:inherit;font-size:16px;flex:1;min-width:0;height:44px;padding:0 12px;border:1.5px solid var(--bd);background:#0B1120;color:var(--ink);border-radius:8px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--bd2);background:transparent;color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--mute)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#04140F}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.fo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:44px;padding:0 10px;font-size:17px;border-color:var(--bd)}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#04140F}
+#wrap{position:relative;height:clamp(380px,62vh,680px);background:var(--bg);overflow:hidden;border-radius:12px;border:1px solid var(--bd);touch-action:none}
+@media(max-width:600px){#wrap{height:max(340px,52vh)}}
+#wrap canvas{display:block}
+#load{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1.2;color:var(--ink);text-shadow:0 0 4px #060A14,0 0 2px #060A14}
+.lb b{font-weight:600}
+.lb.ch{font-size:16px;font-weight:600;color:var(--ice);text-shadow:0 0 8px rgba(125,211,252,.85),0 0 2px #060A14}
+.lb.sm{color:var(--mute)}
+.lb.op{font:800 28px/1 "Sofia Sans Condensed",sans-serif;color:var(--res)}
+.lb.res{color:var(--res);font-weight:600}
+.lb.far span{display:none}
+.lb.pred{font-size:15px;background:rgba(224,242,254,.12);border:1px solid rgba(240,249,255,.85);color:var(--ice);padding:4px 10px;border-radius:6px;font-weight:600;text-shadow:0 0 8px rgba(125,211,252,.9);box-shadow:0 0 14px rgba(125,211,252,.55),inset 0 0 12px rgba(125,211,252,.25)}
+#tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(12,18,32,.95);border:1px solid var(--bd2);color:var(--ink);font-size:13px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:2}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.dots{display:flex;flex:1 1 240px;gap:3px}
+.dots button{flex:1;min-width:0;padding:0;border:0;background:none;min-height:44px;display:flex;align-items:center;border-radius:0}
+.dots button::after{content:"";display:block;width:100%;height:6px;border-radius:3px;background:var(--bd)}
+.dots button.on::after{background:#475569}
+.dots button.cur::after{background:var(--acc);height:12px;box-shadow:0 0 10px rgba(0,242,169,.5)}
+.key{font-size:13px;color:var(--mute);margin:6px 0 0}
+.key i{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 4px 0 2px}
+.panel{background:var(--hud);border:1px solid var(--bd);border-radius:12px;padding:20px 22px}
+.cnt{color:var(--mute);font-size:14px}
+.panel h2{font-size:clamp(30px,3.4vw,40px);margin:4px 0 12px}
+.panel p{margin:0 0 12px}
+.fx{background:rgba(56,189,248,.07);border:1px solid var(--bd);padding:12px 14px;border-radius:8px;font-size:15px;margin-bottom:10px;overflow-x:auto;white-space:nowrap}
+.shape{font-size:14px;color:var(--mute);margin-bottom:16px}
+.shape b{color:var(--ink);font-weight:600}
+.xh{font-weight:600;margin:0 0 6px!important}
+.ar{display:grid;grid-template-columns:2em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px;padding:2px 0}
+.ar span{font-size:16px}
+.ar i{display:block;height:12px;background:var(--pos);border-radius:2px;min-width:2px;box-shadow:0 0 8px rgba(56,189,248,.35)}
+.ar.g i{background:var(--ice);box-shadow:0 0 8px rgba(125,211,252,.55)}
+.ar em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.hd{font-weight:600;font-size:14px;margin:10px 0 2px;color:var(--mute)}
+.hint{font-size:14px;color:var(--mute)}
+.ids{display:flex;flex-wrap:wrap;gap:6px}
+.ids span{background:rgba(240,249,255,.08);color:var(--ice);box-shadow:0 0 10px rgba(125,211,252,.25);padding:4px 10px;border-radius:6px;font-size:16px}
+.ids em{font-style:normal;color:var(--mute);font-size:13px;margin-left:4px}
+#again{margin-top:14px;height:auto;padding:10px 16px;text-align:left;line-height:1.4}
+.flow{background:var(--band);border-top:1px solid var(--bd);margin-top:clamp(28px,4vw,56px)}
+.flow h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:16px}
+.cols2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+@media(max-width:820px){.cols2{grid-template-columns:minmax(0,1fr)}}
+.sr{display:grid;grid-template-columns:10em 6.5em minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;color:inherit;padding:6px 0;border-radius:0;border-bottom:1px solid var(--bd);font-weight:400;font-size:15px}
+.sr i{display:block;height:14px;background:var(--pos);min-width:3px;border-radius:2px;box-shadow:0 0 10px rgba(56,189,248,.3)}
+.sr b{font-weight:600}
+.sr span+span{color:var(--mute)}
+@media(max-width:600px){.sr{grid-template-columns:8em 5.2em minmax(0,1fr);font-size:14px;gap:8px}}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px}
+.cmp div{border-top:2px solid var(--bd2);padding-top:8px}
+.cmp span{display:block;font-size:14px;color:var(--mute)}
+.cmp b{display:block;font:800 clamp(30px,3.4vw,40px)/1.1 "Sofia Sans Condensed","Noto Sans SC",sans-serif}
+.cmp small{font-size:14px;color:var(--mute)}
+.note{font-size:15px;margin:24px 0 0;max-width:72ch;color:var(--mute)}
+.code{margin-top:16px;background:var(--hud);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.code .ch{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-bottom:1px solid var(--bd)}
+.code .ch span{color:var(--mute);font-size:14px;flex:1 1 220px}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;font:13px/1.65 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:#CBD5E1}
+.code .cm{color:#64748B}
+.code .mg{margin:0;padding:12px 16px 14px;border-top:1px solid var(--bd);font-size:15px}
+.code .mg b{color:var(--acc);font-weight:600}
+.code .mg code{font:13px ui-monospace,Menlo,Consolas,monospace;background:rgba(56,189,248,.1);color:#7DD3FC;padding:1px 5px;border-radius:4px}
+.code .mg a{color:var(--acc)}
+.lb.tag{pointer-events:auto;font-size:13px;font-weight:600;color:var(--acc);background:rgba(0,242,169,.1);border:1px solid rgba(0,242,169,.7);padding:3px 9px;border-radius:999px;text-decoration:none;text-shadow:none}
+.lb.tag:hover{background:rgba(0,242,169,.24)}
+.back{border-top:1px solid var(--bd);padding-top:12px;margin:0 0 14px}
+.back .bh{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--res)}
+.back .bi{margin:0;padding:5px 0}
+.back .bi a{color:var(--acc);font-weight:600;text-decoration:none}
+.back .bi a:hover{text-decoration:underline}
+.back .bi span{display:block;font-size:14px;color:var(--mute)}
+.back .bn{margin:0;font-size:14px;color:var(--mute)}
+.pt{display:grid;grid-template-columns:8.5em 10em minmax(0,1fr);gap:2px 14px;padding:9px 0;border-bottom:1px solid var(--bd);font-size:15px;align-items:baseline}
+.pt a{color:var(--acc);font-weight:600;text-decoration:none}
+.pt a:hover{text-decoration:underline}
+.pt span{color:var(--mute)}
+@media(max-width:600px){.pt{grid-template-columns:minmax(0,1fr) auto}.pt span{grid-column:1/-1}}
+.crs{display:grid;gap:8px}
+.crs a,.crs p{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:center;margin:0;padding:12px 16px;border:1px solid var(--bd);border-radius:10px;background:var(--hud);text-decoration:none;color:var(--ink)}
+.crs a:hover{border-color:var(--acc)}
+.crs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.crs b{font:800 22px/1 "Sofia Sans Condensed","Noto Sans SC",sans-serif;color:var(--acc)}
+.crs span{color:var(--mute);font-size:15px}
+.crs .here{border-color:var(--acc)}
+.crs .here span{color:var(--ink)}
+.note a{color:var(--acc)}
+</style>
+
+<header class="band"><div class="in">
+<h1>汇总层：数据在 Transformer 里怎么流动</h1>
+<p>第0到第5层学过的零件，在这里一次全部摊开。一句话从左边进去，变成一面面数字方块墙，流过注意力和前馈网络，最后在右边给出下一个字。每一步都是真实计算：拖动旋转、滚轮缩放、悬停看数值，点一个字追踪它的那一行。这里的权重是随机的，看的是结构和流向；训练好的模型在第5层。</p>
+</div></header>
+
+<section class="band main"><div class="in">
+<div class="viz">
+  <div class="top">
+    <form id="f"><label for="sent">句子</label><input id="sent" maxlength="10" value="我爱机器学习" autocomplete="off"><button type="submit" class="pri">运行</button></form>
+    <div class="fo"><span class="lbl">追踪</span><div class="chips" id="chips"></div></div>
+  </div>
+  <div id="wrap"><div id="load">正在加载 3D 视图…</div><div id="labels"></div><div id="tip" hidden></div></div>
+  <div class="bar">
+    <button type="button" id="prev">← 上一步</button>
+    <button type="button" id="play" class="pri">播放</button>
+    <button type="button" id="next">下一步 →</button>
+    <button type="button" id="ov">总览</button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <p class="key"><i style="background:var(--pos)"></i>正数 <i style="background:var(--neg)"></i>负数，越亮、越厚绝对值越大，接近 0 的格子隐入背景。连线是每对格子之间实际的贡献：<i style="background:#3B9ED8"></i>为正 <i style="background:#E69156"></i>为负，越亮贡献越大</p>
+  <div class="code">
+    <div class="ch"><b>对应代码</b><span>用 Python 写出这一步的实际计算，和 microgpt 一样只用列表和 math</span><button type="button" id="cp">复制</button></div>
+    <pre><code id="sc"></code></pre>
+    <p class="mg"><b>在 microgpt 里：</b><span id="mg"></span></p>
+  </div>
+</div>
+<aside class="panel">
+  <div class="cnt" id="cnt">总览</div>
+  <h2 id="st">全程总览</h2>
+  <p id="sd">这是一个只有 1 层、宽度 8、2 个注意力头的迷你 GPT。句子从左边进去，每一面方块墙是一个张量：一行对应一个字，一列对应一个特征。</p>
+  <div class="fx" id="sf"></div>
+  <div class="shape" id="ss"></div>
+  <div id="sb"></div>
+  <div id="sx"></div>
+</aside>
+</div></section>
+
+<section class="band flow"><div class="in cols2">
+<div>
+  <h2>张量的形状一路怎么变</h2>
+  <div id="shapes"></div>
+</div>
+<div>
+  <h2>这个玩具和 GPT-2 small 差多少</h2>
+  <div class="cmp">
+    <div><span>向量宽度 d</span><b>8</b><small>GPT-2 small：768</small></div>
+    <div><span>注意力头</span><b>2</b><small>GPT-2 small：12</small></div>
+    <div><span>层数</span><b>1</b><small>GPT-2 small：12</small></div>
+    <div><span>前馈层宽度</span><b>32</b><small>GPT-2 small：3072</small></div>
+    <div><span>词表大小</span><b id="vv">30</b><small>GPT-2 small：50257</small></div>
+    <div><span>最多几个字</span><b>10</b><small>GPT-2 small：1024</small></div>
+  </div>
+</div>
+<p class="note">权重是随机初始化的，没有训练过，所以预测出的字没有意义。形状、流向和每个格子里的数值都是在你的浏览器里真实算出来的。</p>
+</div></section>
+
+<section class="band flow" style="margin-top:0"><div class="in cols2">
+<div>
+  <h2>每个零件在哪一层学过</h2>
+  <div>
+    <div class="pt"><b>词嵌入</b><a href="layer3-matrix.html#s2">第3层 · Wx</a><span>按编号取一行，等于 one-hot 向量乘嵌入矩阵</span></div>
+    <div class="pt"><b>Q、K、V</b><a href="layer3-matrix.html#s7">第3层 · 一批样本 XWᵀ</a><span>每行一个字，一次矩阵乘法处理整句话</span></div>
+    <div class="pt"><b>注意力分数 QKᵀ</b><a href="layer1-dot.html#s4">第1层 · 点积</a><span>两个向量方向越一致，点积越大</span></div>
+    <div class="pt"><b>Softmax</b><a href="layer2-perceptron.html#s6">第2层 · sigmoid</a><span>sigmoid 的多分类版：一排数变成概率</span></div>
+    <div class="pt"><b>加权求和 A·V</b><a href="layer1-dot.html#s3">第1层 · 加权求和</a><span>Σ 权重 × 向量，和 Σ wⱼxⱼ 是同一个操作</span></div>
+    <div class="pt"><b>前馈网络</b><a href="layer4-mlp.html#s3">第4层 · 两层网络</a><span>8 → 32 → 8，中间夹 GELU，就是 ReLU 的光滑版</span></div>
+    <div class="pt"><b>输出 logits</b><a href="layer3-matrix.html#s2">第3层 · Wx</a><span>乘 W_U，词表里每个字得到一个分数</span></div>
+    <div class="pt"><b>自注意力和逐字生成</b><a href="layer5-transformer.html#s4">第5层 · 注意力连线</a><span>在训练好的唐诗小模型上看注意力和逐字往下写</span></div>
+    <div class="pt"><b>训练（这页没画）</b><a href="layer5-transformer.html#s10">第5层 · 训练回放</a><span>交叉熵 → 反向传播 → Adam；反向传播在第4层</span></div>
+  </div>
+  <p class="note">第5层和这一页才出现的新零件：分词、位置编码、层归一化、残差连接。点上面的链接，会直接跳到那一层讲这个零件的那一步。</p>
+</div>
+<div>
+  <h2>整套课</h2>
+  <div class="crs">
+    <a href="layer0-line.html"><b>第0层</b><span>y = kx + b：损失和梯度下降</span></a>
+    <a href="layer1-dot.html"><b>第1层</b><span>从 kx 到 w·x：点积</span></a>
+    <a href="layer2-perceptron.html"><b>第2层</b><span>感知机和神经元：激活函数</span></a>
+    <a href="layer3-matrix.html"><b>第3层</b><span>矩阵 Wx + b：一层神经元</span></a>
+    <a href="layer4-mlp.html"><b>第4层</b><span>多层网络：折叠空间、反向传播</span></a>
+    <a href="layer5-transformer.html"><b>第5层</b><span>Transformer：唐诗小模型、注意力、残差流</span></a>
+    <p class="here"><b>汇总</b><span>Transformer 数据流动：就是这一页</span></p>
+  </div>
+  <p class="note">上一层：<a href="layer5-transformer.html">第5层 Transformer</a>。这是整套课的最后一页。</p>
+</div>
+</div></section>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock=()=>performance.now()/1000;
+const wrap=$('#wrap'),LB=$('#labels'),tip=$('#tip');
+
+/* ---------- 一个迷你 GPT 的真实计算 ---------- */
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=r=>{let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const mat=(r,c,f)=>Array.from({length:r},(_,i)=>Array.from({length:c},(_,j)=>f(i,j)));
+const mm=(A,B)=>mat(A.length,B[0].length,(i,j)=>{let s=0;for(let k=0;k<B.length;k++)s+=A[i][k]*B[k][j];return s});
+const add=(A,B)=>A.map((r,i)=>r.map((x,j)=>x+B[i][j]));
+const lnorm=A=>A.map(r=>{const m=r.reduce((a,b)=>a+b,0)/r.length;const v=r.reduce((a,b)=>a+(b-m)**2,0)/r.length;return r.map(x=>(x-m)/Math.sqrt(v+1e-5))});
+const smax=r=>{const m=Math.max(...r.filter(Number.isFinite));const e=r.map(x=>Number.isFinite(x)?Math.exp(x-m):0);const s=e.reduce((a,b)=>a+b,0);return e.map(x=>x/s)};
+const gelu=x=>0.5*x*(1+Math.tanh(0.7978845608*(x+0.044715*x**3)));
+const D=8,HD=4,FF=32,MAXN=10;
+const R0=rng(20261215);
+const W=(r,c,s)=>mat(r,c,()=>gauss(R0)*s);
+const Wq=W(D,D,.62),Wk=W(D,D,.62),Wv=W(D,D,.5),Wo=W(D,D,.42),W1=W(D,FF,.42),W2=W(FF,D,.26);
+const vecOf=(ch,salt,s)=>{const r=rng(ch.codePointAt(0)*7919+salt);return Array.from({length:D},()=>gauss(r)*s)};
+const BASE=[...'的一是了我你他在有人这上大中学习机器智能好很说看想会要。'];
+
+function compute(tk){
+  const n=tk.length,voc=[...new Set([...BASE,...tk])];
+  const E=tk.map(c=>vecOf(c,1,.9));
+  const P=mat(n,D,(p,i)=>{const a=p/Math.pow(10000,2*Math.floor(i/2)/D);return i%2?Math.cos(a):Math.sin(a)});
+  const X0=add(E,P),N1=lnorm(X0);
+  const Q=mm(N1,Wq),K=mm(N1,Wk),V=mm(N1,Wv);
+  const S=[],A=[];
+  for(let h=0;h<2;h++){
+    const s=mat(n,n,(i,j)=>{if(j>i)return -Infinity;let t=0;for(let k=0;k<HD;k++)t+=Q[i][h*HD+k]*K[j][h*HD+k];return t/Math.sqrt(HD)});
+    S.push(s);A.push(s.map(smax));
+  }
+  const Z=mat(n,D,(i,c)=>{const h=c<HD?0:1;let t=0;for(let j=0;j<n;j++)t+=A[h][i][j]*V[j][c];return t});
+  const O=mm(Z,Wo),X1=add(X0,O),N2=lnorm(X1);
+  const H=mm(N2,W1).map(r=>r.map(gelu));
+  const F=mm(H,W2),X2=add(X1,F);
+  const XF=lnorm([X2[n-1]]);
+  const U=voc.map(c=>vecOf(c,77,.62)),UT=mat(D,voc.length,(k,v)=>U[v][k]);
+  const L=[U.map(u=>u.reduce((a,x,k)=>a+x*XF[0][k],0))];
+  const B=[smax(L[0])];
+  return {n,voc,tk,E,P,X0,N1,Q,K,V,S,A,Z,O,X1,N2,H,F,X2,XF,L,B,UT};
+}
+
+/* ---------- 步骤 ---------- */
+const STEPS=[
+{t:'全程总览',all:1,x:'ov',show:[],fl:[],
+ d:'这是一个只有 1 层、宽度 8、2 个注意力头的迷你 GPT。句子从左边进去，每一面方块墙是一个张量：一行对应一个字，一列对应一个特征。数据向右流过嵌入、注意力、前馈网络，最后在右端给出下一个字的概率。按「下一步」从头一步步看。',
+ f:()=>'输出 = softmax( Block( 嵌入 + 位置 ) · W_U )',sh:(n,V)=>`${n} 个字 → 1×${V} 的概率`},
+{t:'分词',x:'tok',show:['T'],fo:['T'],fl:[],
+ d:'模型不直接读文字。先把句子切成 token，每个 token 对应词表里的一个编号。这里一个汉字算一个 token；真实的 GPT 用 BPE 切分，常见词是一个 token，生僻字可能被拆成好几个。',
+ f:M=>`「${M.tk.join('')}」 → ${M.tk.map(c=>'['+c+']').join(' ')}`,sh:n=>`${n} 个 token`},
+{t:'词嵌入',show:['E'],fo:['T','E','P'],fl:[['T','E','row']],
+ d:'每个编号去嵌入表里取出一行，得到一个 8 维向量。从这里开始整句话就是一个 n×8 的矩阵：每行一个字，每列一个特征。冰蓝是正数，琥珀橙是负数，越亮、越厚绝对值越大；接近 0 的格子暗下去，隐入背景。GPT-2 small 的向量是 768 维。',
+ f:()=>'E[i] = W_E[ token_id(i) ]',sh:n=>`${n} 个编号 → ${n}×8`},
+{t:'位置编码',show:['P','X0'],fo:['E','P','X0'],fl:[['E','X0','row'],['P','X0','row']],
+ d:'注意力本身不在乎顺序：把字打乱，它算出的结果只会跟着换位置。所以要把"第几个"也编进去：每个位置有一个固定的正弦、余弦向量（原始 Transformer 的做法，GPT-2 改成了可学习的位置向量），逐元素加到嵌入上。加完的 X₀ 是"残差流"的起点，后面每个子层都从它读、再往里写。',
+ f:()=>'X₀ = E + P，  P(pos, 2i) = sin(pos / 10000^(2i/d))，  P(pos, 2i+1) = cos(…)',sh:n=>`${n}×8 + ${n}×8 → ${n}×8`},
+{t:'层归一化',show:['N1'],fo:['X0','N1'],fl:[['X0','N1','row']],
+ d:'每个字的向量各自减去均值、除以标准差，把数值拉回同一个尺度，训练更稳。它按行计算，字与字之间互不影响。真实模型还会再乘一个可学习的 γ、加上 β。GPT-2 把它放在每个子层之前（Pre-LN）。',
+ f:()=>'LN(x) = (x − μ) / √(σ² + ε)',sh:n=>`${n}×8 → ${n}×8`},
+{t:'Q、K、V',show:['Q','K','V'],fo:['N1','Q','K','V'],fl:[['N1','Q','row'],['N1','K','row'],['N1','V','row']],
+ d:'同一份输入乘三个不同的矩阵，得到三种角色。Q（查询）：我在找什么；K（键）：我能被什么找到；V（值）：被选中后我交出什么。8 维被分成 2 个头、每头 4 维（方块中间那道小缝），两个头各自独立做注意力，能关注不同的关系。',
+ f:()=>'Q = X·W_Q，  K = X·W_K，  V = X·W_V，  每个 W 是 8×8',sh:n=>`${n}×8 → 3 个 ${n}×8（各 2 头 × 4 维）`},
+{t:'注意力分数',show:['S0','S1'],fo:['Q','K','V','S0','S1'],fl:[['Q','S0','qk'],['K','S0','qk'],['Q','S1','qk'],['K','S1','qk']],
+ d:'每个字的 Q 和每个字的 K 做点积，得到一张 n×n 的分数表：第 i 行第 j 列表示第 i 个字对第 j 个字有多"感兴趣"。除以 √d_k 防止数值过大。这是 GPT 式的解码器，所以有因果掩码：一个字只能看自己和前面的字，右上角那些扁平的格子是被挡住的未来。',
+ f:()=>'S = Q·Kᵀ / √d_k + M，  d_k = 4，  未来位置的 M = −∞',sh:n=>`${n}×4 · 4×${n} → ${n}×${n}，每头一张`},
+{t:'Softmax',x:'attn',show:['A0','A1'],fo:['S0','S1','A0','A1'],fl:[['S0','A0','row'],['S1','A1','row']],
+ d:'对每一行做 softmax，把分数变成加起来等于 1 的权重，被掩码的 −∞ 变成 0。现在每一行就是一个字把注意力分给前面各个字的比例。在上方点一个字，看它在两个头里分别在看谁。',
+ f:()=>'A = softmax(S)，  每行 Σⱼ Aᵢⱼ = 1',sh:n=>`${n}×${n} → ${n}×${n}`},
+{t:'加权求和',x:'attn',show:['Z','O'],fo:['V','A0','A1','Z','O'],fl:[['V','Z','av'],['A0','Z','row'],['A1','Z','row'],['Z','O','row']],
+ d:'用注意力权重把 V 加起来：第 i 个字的新向量 = Σⱼ Aᵢⱼ·Vⱼ。这是整个模型里字与字之间唯一交换信息的地方，粒子从前面那些字的 V 飞进当前字的那一行。两个头的结果拼回 8 维，再乘 W_O 混合。',
+ f:()=>'Zₕ = Aₕ·Vₕ，  O = [ Z₁ ‖ Z₂ ]·W_O',sh:n=>`${n}×${n} · ${n}×4 → ${n}×4，拼接后 ${n}×8`},
+{t:'残差连接',show:['X1'],fo:['X0','O','X1'],fl:[['X0','X1','row'],['O','X1','row']],
+ d:'注意力的结果不替换原来的向量，而是加回去。那条从 X₀ 跨过整个注意力块的青绿弧线就是残差连接：信息和梯度都能沿它直通，深层网络才训练得动。可以把 X 看成一条一直向右流的"残差流"，每个子层只往里写一点增量。',
+ f:()=>'X₁ = X₀ + Attention( LN(X₀) )',sh:n=>`${n}×8 + ${n}×8 → ${n}×8`},
+{t:'前馈：升维',show:['N2','H'],fo:['X1','N2','H'],fl:[['X1','N2','row'],['N2','H','row']],
+ d:'前馈网络（FFN，也叫 MLP）对每个字单独处理，字与字之间不交流。先把 8 维投到 4 倍宽的 32 维，再过 GELU 非线性。模型的大部分参数在这里：GPT-2 small 每层是 768 → 3072 → 768。粗略地说，注意力负责在字之间搬运信息，FFN 负责在每个字内部加工信息。',
+ f:()=>'H = GELU( LN(X₁)·W₁ )，  W₁ 是 8×32',sh:n=>`${n}×8 → ${n}×32`},
+{t:'前馈：降维与残差',show:['F','X2'],fo:['H','F','X2'],fl:[['H','F','row'],['F','X2','row'],['X1','X2','row']],
+ d:'再投回 8 维，加回残差流，得到这一层的输出 X₂。一个完整的 Transformer 块到此结束：注意力加 FFN，各带一条残差。真实模型把这个块叠很多层（GPT-2 small 12 层，GPT-3 96 层），X₂ 作为下一层的输入继续向右流；这里只画了一层。',
+ f:()=>'F = H·W₂，  X₂ = X₁ + F',sh:n=>`${n}×32 → ${n}×8，再加 ${n}×8`},
+{t:'输出层',show:['XF','L'],fo:['X2','XF','L'],fl:[['X2','XF','last'],['XF','L','last']],
+ d:'预测下一个字只用最后一个位置的向量：有因果掩码，只有它"看过"整句话。归一化后乘输出矩阵 W_U，词表里每个字得到一个分数（logit）。这里的词表只有几十个字，GPT-2 有 50257 个 token。',
+ f:()=>'logits = LN( X₂ 的最后一行 )·W_U',sh:(n,V)=>`1×8 · 8×${V} → 1×${V}`},
+{t:'预测下一个字',x:'prob',show:['B'],fo:['L','B'],fl:[['L','B','col']],
+ d:'softmax 把 logits 变成概率，取最大的（或按概率抽一个）就是下一个字。把它接到句尾，整个流程再跑一遍，GPT 就是这样一个字一个字往外写的。这里的权重是随机的、没训练过，所以预测出的字没有意义；但形状、流向和每个数值都是真实算出来的。',
+ f:()=>'p = softmax(logits)，  下一个字 = argmax p',sh:(n,V)=>`1×${V} → 1×${V}`}
+];
+const META={T:['输入','','tok'],E:['E','词嵌入','div'],P:['P','位置编码','div'],X0:['X₀','残差流','div'],N1:['LN(X₀)','归一化','div'],
+ Q:['Q','查询','div',1],K:['K','键','div',1],V:['V','值','div',1],S0:['S','头 1 分数','score'],S1:['S','头 2 分数','score'],
+ A0:['A','头 1 权重','prob'],A1:['A','头 2 权重','prob'],Z:['Z','加权和','div',1],O:['O','注意力输出','div'],X1:['X₁','残差流','div'],
+ N2:['LN(X₁)','归一化','div'],H:['H','GELU 后','div'],F:['F','前馈输出','div'],X2:['X₂','块输出','div'],XF:['LN(末行)','最后一个字','div'],
+ L:['logits','','div'],B:['p','概率','bars']};
+
+
+/* ---------- 零件回扣：每一步用到的零件在第几层学过 ---------- */
+const LURL=['layer0-line.html','layer1-dot.html','layer2-perceptron.html','layer3-matrix.html','layer4-mlp.html','layer5-transformer.html'];
+const BACK=[
+ [[0,7,'梯度下降','训练就是沿梯度拧这些参数（这一页的权重还没训练）'],[1,4,'点积','注意力分数 QKᵀ'],[2,6,'sigmoid','softmax 是它的多分类版'],[3,7,'矩阵 XWᵀ','Q、K、V、W_O、W_U 都是它'],[4,3,'多层网络','前馈网络就是一个两层网络'],[5,4,'训练好的 Transformer','同样的结构训练过以后，注意力看的地方才有意义']],
+ '分词是新零件：前面几层的输入本来就是数，这里要先把文字切成编号。',
+ [[3,2,'矩阵 Wx','按编号取一行，等于 one-hot 向量乘嵌入矩阵']],
+ '位置编码是新零件：把"第几个"也编成向量，逐元素加上去。',
+ '层归一化是新零件：每个字的向量各自减均值、除以标准差。',
+ [[3,7,'一批样本 XWᵀ','每行一个字，Q = X·W_Q 一次乘完整句话']],
+ [[1,4,'点积','每一格是一个 q 和一个 k 的点积，方向越一致分数越高'],[3,7,'矩阵乘法','所有字两两点积，一次 QKᵀ 算完']],
+ [[2,6,'sigmoid','sigmoid 把一个数压到 0～1，softmax 把一排数变成加起来为 1 的概率']],
+ [[1,3,'加权求和','Σⱼ Aᵢⱼ·Vⱼ 和第1层的 Σⱼ wⱼxⱼ 是同一个操作'],[3,2,'矩阵 Wx','两个头拼接后乘 W_O']],
+ '残差连接是新零件：子层的输出加回输入，信息和梯度都能直通。',
+ [[4,3,'ReLU 折叠','LN(X₁)·W₁ 再过 GELU，就是第4层的 ReLU(W₁x + b₁)'],[3,6,'形状 = 维度','W₁ 是 8×32，把每个字升到 32 维']],
+ [[4,4,'第二层','H·W₂ 降回 8 维，两步合起来就是第4层的两层网络'],[4,6,'为什么要激活函数','没有中间的 GELU，两次矩阵乘法会塌成一次']],
+ [[3,2,'矩阵 Wx','乘 W_U，词表里每个字得到一个分数'],[1,4,'点积','每个分数是最后那个向量和这个字的输出向量的点积']],
+ [[2,6,'sigmoid → softmax','把分数变成概率'],[2,7,'交叉熵','训练时拿这个概率和真实的下一个字算损失'],[4,8,'反向传播','把误差一层层传回每个权重'],[0,6,'梯度下降','沿梯度反方向走一小步'],[5,10,'训练回放','第5层回放了唐诗小模型的整个训练过程']]
+];
+const TAGS=[['E',3,2,'查表 = Wx'],['Q',3,7,'XWᵀ'],['S0',1,4,'点积'],['A0',2,6,'sigmoid → softmax'],['Z',1,3,'加权求和'],['H',4,3,'两层网络 · 第一层'],['F',4,4,'两层网络 · 第二层'],['L',3,2,'乘 W_U']];
+function backHTML(i){
+  const b=BACK[i];if(!b)return '';
+  if(typeof b==='string')return `<div class="back"><p class="bh">新零件</p><p class="bn">${b}</p></div>`;
+  return `<div class="back"><p class="bh">${i?'用到的零件，前面学过':'前面每一层的零件，都在这里'}</p>${b.map(([L,st,t,w])=>`<p class="bi"><a href="${LURL[L]}#s${st}">第${L}层 · ${t} →</a><span>${w}</span></p>`).join('')}</div>`;
+}
+
+/* ---------- 每一步对应的 Python 代码，以及 microgpt 里对应的部分 ---------- */
+const CODE=[
+{py:M=>`# 一次前向：把 13 步串起来（概览，细节见每一步）
+tokens = [stoi[ch] for ch in sentence]               # 分词
+X0 = [[e + p for e, p in zip(W_E[t], P[i])]          # 嵌入 + 位置
+      for i, t in enumerate(tokens)]
+X1 = add(X0, attention(layernorm_rows(X0)))          # 注意力，加回残差流
+X2 = add(X1, ffn(layernorm_rows(X1)))                # 前馈，加回残差流
+p = softmax(linear(layernorm(X2[-1]), W_U))          # 下一个字的概率`,
+ mg:`<a href="https://karpathy.github.io/2026/02/12/microgpt/">microgpt</a> 把这些写在一个 <code>gpt()</code> 函数里，但一次只喂一个字：传入当前字的编号和位置，返回下一个字的 logits，生成一句话就是一个字一个字地调用它。它的设置是 <code>n_embd = 16</code>、<code>n_head = 4</code>、<code>n_layer = 1</code>、<code>block_size = 16</code>，共 4192 个参数；这里为了画得下，用的是宽度 8、2 个头。`},
+{py:M=>`BASE = "的一是了我你他在有人这上大中学习机器智能好很说看想会要。"
+sentence = "${M.tk.join('')}"
+vocab = list(dict.fromkeys(BASE + sentence))   # 去重，保持顺序
+stoi = {ch: i for i, ch in enumerate(vocab)}   # 字 → 编号
+tokens = [stoi[ch] for ch in sentence]         # n 个编号
+n = len(tokens)`,
+ mg:`同样是字符级分词，一个字符一个 token。<code>uchars</code> 是数据集里出现过的字符排好序，下标就是编号；另外加一个 <code>BOS</code> 记号表示开始和结束，所以 <code>vocab_size</code> = 字符数 + 1（26 个小写字母 + 1 = 27）。`},
+{py:()=>`d = 8
+W_E = [[random.gauss(0, 1) for _ in range(d)] for _ in vocab]   # |V| × 8，训练时学出来
+E = [W_E[t] for t in tokens]                                     # 查表：n × 8`,
+ mg:`对应 <code>wte</code>：同样是按编号查表取一行，只是宽度 <code>n_embd = 16</code>。它的所有参数都用标准差 0.08 的高斯分布初始化。`},
+{py:()=>`P = [[math.sin(pos / 10000 ** (i / d)) if i % 2 == 0
+      else math.cos(pos / 10000 ** ((i - 1) / d))
+      for i in range(d)] for pos in range(n)]
+X0 = [[e + p for e, p in zip(E[i], P[i])] for i in range(n)]   # 残差流起点`,
+ mg:`这一步差别最大：microgpt 和 GPT-2 一样用学出来的位置表 <code>wpe</code>，按位置取一行，和 <code>wte</code> 取出的向量逐元素相加。相加之后它还先做一次 <code>rmsnorm</code>，再进入第一层。`},
+{py:()=>`def layernorm(x, eps=1e-5):
+    mu = sum(x) / len(x)
+    var = sum((v - mu) ** 2 for v in x) / len(x)
+    return [(v - mu) / math.sqrt(var + eps) for v in x]
+
+N1 = [layernorm(row) for row in X0]   # 每个字单独归一化`,
+ mg:`microgpt 用 <code>rmsnorm</code>：不减均值，只除以均方根 √(mean(x²) + ε)，也没有可学习的 γ、β。效果相近、计算更省，LLaMA 等新模型也用它。`},
+{py:()=>`def linear(x, W):   # x 长 d_in，W 是 d_in × d_out
+    return [sum(x[i] * W[i][j] for i in range(len(x))) for j in range(len(W[0]))]
+
+Q = [linear(row, W_Q) for row in N1]   # n × 8，W_Q 是 8 × 8
+K = [linear(row, W_K) for row in N1]
+V = [linear(row, W_V) for row in N1]`,
+ mg:`对应每层注意力的 q、k、v 三个投影，也是用一个手写的 <code>linear</code>（用求和写的矩阵乘向量）。它有 <code>n_head = 4</code> 个头，<code>head_dim = 16 / 4 = 4</code>，和这里每头 4 维一样。不同的是它每次只算当前这个字的 q、k、v，并把 k、v 存进缓存（KV cache），留给后面的字用。`},
+{py:()=>`hd = 4   # 每个头 4 维，共 2 个头
+S = [[[sum(Q[i][h*hd + k] * K[j][h*hd + k] for k in range(hd)) / math.sqrt(hd)
+       if j <= i else -math.inf             # 因果掩码：看不到后面的字
+       for j in range(n)]
+      for i in range(n)]
+     for h in range(2)]`,
+ mg:`microgpt 不需要掩码：它按顺序一个字一个字地算，当前字的 q 只和缓存里已有的 k（它自己和前面的字）做点积，后面的字还没算出来。这和这里"整句一起算，再把右上角设成 −∞"结果完全一样。`},
+{py:()=>`def softmax(z):
+    m = max(v for v in z if v != -math.inf)
+    e = [math.exp(v - m) if v != -math.inf else 0.0 for v in z]
+    s = sum(e)
+    return [v / s for v in e]
+
+A = [[softmax(row) for row in S[h]] for h in range(2)]   # 每行加起来 = 1`,
+ mg:`它的 <code>softmax</code> 同样先减去最大值再取指数，防止溢出，然后归一化。注意力权重和最后的输出概率用的是同一个函数。`},
+{py:()=>`Z = [[sum(A[h][i][j] * V[j][h*hd + k] for j in range(n))
+      for h in range(2) for k in range(hd)]   # 两个头拼回 8 维
+     for i in range(n)]
+O = [linear(row, W_O) for row in Z]`,
+ mg:`每个头用注意力权重把缓存里的 v 加权求和，几个头的结果首尾拼起来，再乘输出投影 o。`},
+{py:()=>`X1 = [[x + o for x, o in zip(X0[i], O[i])] for i in range(n)]`,
+ mg:`做法一样：进注意力之前先把 x 存一份，注意力算完后逐元素加回去。`},
+{py:()=>`def gelu(x):
+    return 0.5 * x * (1 + math.tanh(0.7978845608 * (x + 0.044715 * x ** 3)))
+
+N2 = [layernorm(row) for row in X1]
+H = [[gelu(v) for v in linear(row, W_1)] for row in N2]   # 8 → 32`,
+ mg:`MLP 第一层同样升到 4 倍宽（16 → 64），但激活函数用 ReLU（负数直接变 0），不是 GELU。它也去掉了所有偏置 b。`},
+{py:()=>`F = [linear(row, W_2) for row in H]                           # 32 → 8
+X2 = [[x + f for x, f in zip(X1[i], F[i])] for i in range(n)]`,
+ mg:`第二层降回 16 维，再加回残差。它也只有 1 层（<code>n_layer = 1</code>），所以这一步的输出就是整个网络主体的输出。`},
+{py:()=>`xf = layernorm(X2[-1])      # 只取最后一个字
+logits = linear(xf, W_U)    # 8 → |V|，每个字一个分数`,
+ mg:`最后乘 <code>lm_head</code> 得到 27 个 logits。训练时每个位置都会算 logits，用来和下一个真实字符比较、计算损失；生成时只用当前这一个位置。`},
+{py:()=>`p = softmax(logits)
+next_id = max(range(len(p)), key=lambda i: p[i])   # 这里直接取概率最大的
+tokens.append(next_id)                              # 接到句尾，再跑一遍`,
+ mg:`生成时 logits 先除以温度 0.5 再做 softmax，然后用 <code>random.choices</code> 按概率抽一个字，所以同样的开头每次能生成不同的结果；抽到 <code>BOS</code> 就停止。`}
+];
+const hl=src=>src.split('\n').map(l=>{const k=l.indexOf('#');return k<0?esc(l):esc(l.slice(0,k))+'<span class="cm">'+esc(l.slice(k))+'</span>'}).join('\n');
+let M=null,n=0,cur=0,focus=null,playing=false,lastT=0,G=null;
+const C={};
+
+/* ---------- 面板 ---------- */
+const dotsEl=$('#dots');
+dotsEl.innerHTML=STEPS.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${i?'第 '+i+' 步：':''}${s.t}" title="${s.t}"></button>`).join('');
+function extra(){
+  const s=STEPS[cur];
+  if(s.x==='tok')return `<p class="xh">词表编号</p><div class="ids">${M.tk.map(c=>`<span>${esc(c)}<em>#${M.voc.indexOf(c)}</em></span>`).join('')}</div>`;
+  if(s.x==='attn'){
+    const i=focus===null?n-1:focus;
+    let h=`<p class="xh">「${esc(M.tk[i])}」在看谁</p>`;
+    [0,1].forEach(hd=>{h+=`<div class="hd">头 ${hd+1}</div>`;for(let j=0;j<=i;j++){const a=M.A[hd][i][j];h+=`<div class="ar"><span>${esc(M.tk[j])}</span><i style="width:${(a*100).toFixed(1)}%"></i><em>${a.toFixed(2)}</em></div>`}});
+    return h+(focus===null?`<p class="hint" style="margin-top:8px">默认看最后一个字，在上方"追踪"里可以换。后面的字被掩码挡住，所以不列出。</p>`:'');
+  }
+  if(s.x==='prob'||s.x==='ov'){
+    const top=M.B[0].map((p,k)=>[p,k]).sort((a,b)=>b[0]-a[0]),best=M.voc[top[0][1]];
+    if(s.x==='ov')return `<p class="xh">它现在预测的下一个字：「${esc(best)}」</p><p class="hint">权重是随机的，这个字本身没有意义，要看的是数据怎么流。</p>`;
+    let h='<p class="xh">概率最高的 5 个字</p>';
+    top.slice(0,5).forEach(([p,k])=>{h+=`<div class="ar g"><span>${esc(M.voc[k])}</span><i style="width:${(p/top[0][0]*100).toFixed(1)}%"></i><em>${(p*100).toFixed(1)}%</em></div>`});
+    return h+(n<MAXN?`<button type="button" class="pri" id="again">把「${esc(best)}」接到句尾，再算一遍</button>`:'<p class="hint" style="margin-top:8px">已经 10 个字了，这个演示最多算 10 个字。</p>');
+  }
+  return '';
+}
+function panel(){
+  const s=STEPS[cur],V=M.voc.length;
+  $('#cnt').textContent=cur?`第 ${cur} 步 / 共 ${STEPS.length-1} 步`:'总览';
+  $('#st').textContent=s.t;$('#sd').textContent=s.d;$('#sf').textContent=s.f(M);
+  $('#ss').innerHTML='形状 <b></b>';$('#ss b').textContent=s.sh(n,V);
+  $('#sb').innerHTML=backHTML(cur);
+  $('#sx').innerHTML=extra();
+  $('#sc').innerHTML=hl(CODE[cur].py(M));$('#mg').innerHTML=CODE[cur].mg;
+  [...dotsEl.children].forEach((b,i)=>{b.className=i===cur?'cur':i<cur?'on':'';b.setAttribute('aria-current',i===cur?'step':'false')});
+  $('#prev').disabled=cur===0;$('#next').disabled=cur===STEPS.length-1;
+}
+function chips(){
+  $('#chips').innerHTML=`<button type="button" data-f="" aria-pressed="${focus===null}">全部</button>`+M.tk.map((c,i)=>`<button type="button" data-f="${i}" aria-pressed="${focus===i}">${esc(c)}</button>`).join('');
+}
+function band(){
+  const V=M.voc.length,mx=Math.max(FF,V,n);
+  const rows=[['句子','分词',`${n} 个字`,1,1],['E','词嵌入',`${n}×8`,8,2],['X₀','加上位置',`${n}×8`,8,3],['Q K V','三种投影',`3 × ${n}×8`,8,5],['S → A','每个头',`${n}×${n}`,n,7],['O','注意力输出',`${n}×8`,8,8],['X₁','残差相加',`${n}×8`,8,9],['H','前馈隐藏层',`${n}×32`,32,10],['X₂','块输出',`${n}×8`,8,11],['logits','输出层',`1×${V}`,V,12],['p','概率',`1×${V}`,V,13]];
+  $('#shapes').innerHTML=rows.map(([a,b,s,w,i])=>`<button type="button" class="sr" data-i="${i}"><span><b>${a}</b> ${b}</span><span>${s}</span><i style="width:${(w/mx*100).toFixed(1)}%"></i></button>`).join('');
+  $('#vv').textContent=V;
+}
+function setFocus(f){focus=f;chips();$('#sx').innerHTML=extra();if(G){G.list.forEach(recolor);recolorConns()}}
+function setPlay(p){playing=p;$('#play').textContent=p?'暂停':'播放';if(p)go(cur>=STEPS.length-1?1:cur+1,true)}
+function tokensOf(s){return [...s].filter(c=>c.trim()).slice(0,MAXN)}
+function setSentence(s,step){
+  const tk=tokensOf(s);if(!tk.length)return;
+  $('#sent').value=tk.join('');try{localStorage.setItem('tf-flow-sent',tk.join(''))}catch(e){}
+  M=compute(tk);n=M.n;focus=null;build3D();chips();band();go(step,true);
+}
+
+/* ---------- 3D ---------- */
+const CS=.22,BX=.19;
+let v3,M4,tc,pa,DIR,ODIR;
+function init3D(){
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  wrap.insertBefore(renderer.domElement,wrap.firstChild);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.1,400);
+  camera.position.set(0,3,14);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.09;controls.screenSpacePanning=true;controls.maxDistance=140;controls.minDistance=1.5;
+  scene.add(new THREE.HemisphereLight(0xdbeafe,0x1e293b,.6));
+  const dl=new THREE.DirectionalLight(0xffffff,.5);dl.position.set(3,6,8);scene.add(dl);
+  const geoC=new THREE.BoxGeometry(BX,BX,1);geoC.translate(0,0,.5);
+  const geoB=new THREE.BoxGeometry(BX,1,BX);geoB.translate(0,.5,0);
+  initColors();
+  const pm=new THREE.InstancedMesh(new THREE.SphereGeometry(.032,12,8),new THREE.MeshBasicMaterial({color:0xffffff}),1200);
+  for(let i=0;i<1200;i++)pm.setColorAt(i,C.pPos);
+  pm.frustumCulled=false;pm.count=0;scene.add(pm);
+  const grid=new THREE.GridHelper(160,160);grid.material.vertexColors=false;grid.material.transparent=true;grid.material.opacity=.5;scene.add(grid);
+  v3=new THREE.Vector3();M4=new THREE.Matrix4();tc=new THREE.Color();pa=new THREE.Vector3();
+  DIR=new THREE.Vector3(.2,.16,1).normalize();ODIR=new THREE.Vector3(-.12,.5,1).normalize();
+  G={renderer,scene,camera,controls,geoC,geoB,mat:litMat(),pm,grid,gm:glowMat(),wm:voxMat(),gmc:new THREE.PointsMaterial({size:1.05,map:softTex(.4),vertexColors:true,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}),fm:new THREE.LineBasicMaterial({color:0x38BDF8,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false}),
+     lnm:new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false}),am:new THREE.MeshBasicMaterial({color:0x34D399}),
+     T:{},list:[],labels:[],lines:[],parts:[],tw:null,moved:false,W:0,H:0,hover:null};
+  controls.addEventListener('start',()=>{G.tw=null;G.moved=true});
+}
+function initColors(){const H=x=>new THREE.Color(x);Object.assign(C,{scene:H(0x060A14),zero:H(0x0E1729),mask:H(0x0A1120),pos:H(0x38BDF8),neg:H(0xF97316),posC:H(0xE0F2FE),negC:H(0xFFEDD5),pPos:H(0x7DD3FC),pNeg:H(0xF5B37F),ice:H(0xF0F9FF),cool:H(0x7DD3FC),line:H(0x1E293B)})}
+function litMat(){const m=new THREE.MeshLambertMaterial({color:0xffffff});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.6;')};return m}
+function softTex(mid){
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.32,`rgba(255,255,255,${mid})`);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+function glowMat(){return new THREE.PointsMaterial({size:.75,map:softTex(.48),vertexColors:true,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending})}
+function voxMat(){
+  return new THREE.ShaderMaterial({
+    uniforms:{uAlpha:{value:.75},uTint:{value:new THREE.Color(0x7DD3FC)}},
+    vertexShader:`varying vec2 vUv;varying vec3 vCol;varying vec3 vN;varying vec3 vV;
+void main(){
+  vUv=uv;vCol=vec3(1.0);
+  #ifdef USE_INSTANCING_COLOR
+  vCol=instanceColor;
+  #endif
+  vec4 p=vec4(position,1.0);vec3 n=normal;
+  #ifdef USE_INSTANCING
+  p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+  #endif
+  vec4 mv=modelViewMatrix*p;vN=normalize(normalMatrix*n);vV=normalize(-mv.xyz);
+  gl_Position=projectionMatrix*mv;
+}`,
+    fragmentShader:`uniform float uAlpha;uniform vec3 uTint;varying vec2 vUv;varying vec3 vCol;varying vec3 vN;varying vec3 vV;
+void main(){
+  float ndv=abs(dot(normalize(vN),normalize(vV)));
+  vec3 col=vCol*(0.68+0.27*ndv);
+  gl_FragColor=vec4(col,uAlpha);
+}`,
+    transparent:true,depthWrite:false
+  });
+}
+function applyColors(){
+  if(!G)return;
+  G.scene.background=C.scene.clone();G.scene.fog=new THREE.Fog(C.scene.getHex(),30,100);
+  G.grid.material.color.copy(C.line);
+  G.list.forEach(recolor);recolorConns();
+}
+function cellColor(t,r,c){
+  const v=t.data[r][c];
+  if(t.kind==='tok')return tc.copy(C.ice);
+  if(!Number.isFinite(v)||(t.kind==='prob'&&c>r))return tc.copy(C.mask);
+  if(t.kind==='bars')return tc.copy(C.ice).multiplyScalar(.2+.8*Math.pow(v/t.max,.7));
+  const a=v/t.max,m=Math.abs(a);
+  tc.copy(C.zero).lerp(a<0?C.neg:C.pos,Math.min(1,Math.pow(m,.7)*1.12));
+  if(m>.64)tc.lerp(a<0?C.negC:C.posC,(m-.64)/.36*.5);
+  return tc;
+}
+const dimmed=(t,r)=>focus!==null&&r!==focus&&(t.kind==='tok'||(t.rows===n&&n>1));
+function recolor(t){
+  if(t.vox)t.vox.forEach(([c],k)=>{cellColor(t,0,c);t.mesh.setColorAt(k,tc)});
+  else for(let r=0;r<t.rows;r++)for(let c=0;c<t.cols;c++){cellColor(t,r,c);if(dimmed(t,r)){if(t.kind==='tok')tc.multiplyScalar(.15);else tc.lerp(C.scene,.82)}t.mesh.setColorAt(r*t.cols+c,tc)}
+  t.mesh.instanceColor.needsUpdate=true;
+  if(t.glow){
+    const ca=t.glow.geometry.attributes.color;
+    t.gi.forEach((i,k)=>{const r=Math.floor(i/t.cols),v=t.data[r][i%t.cols];tc.copy(t.kind==='bars'||t.kind==='tok'?C.cool:v<0?C.neg:C.pos);if(dimmed(t,r))tc.multiplyScalar(.08);ca.setXYZ(k,tc.r,tc.g,tc.b)});
+    ca.needsUpdate=true;
+  }
+}
+function lab(html,x,y,z,tid,cls,small,title,href){
+  const el=document.createElement(href?'a':'div');el.className='lb '+(cls||'');el.innerHTML=html;el.hidden=true;if(href)el.href=href;LB.appendChild(el);
+  G.labels.push({el,p:new THREE.Vector3(x,y,z),tid,small:small||0,title,on:false,far:false,tag:!!href});
+}
+function connPairs(A,B,a,b,type){
+  const out=[],push=(r,c,r2,c2,w)=>{if(Number.isFinite(w)&&w!==0)out.push([r,c,r2,c2,w])};
+  if(type==='bc')for(let r=0;r<n;r++)for(let c=0;c<B.cols;c++)push(r,0,r,c,B.data[r][c]);
+  else if(type==='id')for(let r=0;r<A.rows;r++)for(let c=0;c<A.cols;c++){if(A.kind==='score'&&c>r)continue;push(r,c,r,c,A.data[r][c])}
+  else if(type==='last')for(let c=0;c<A.cols;c++)push(A.rows-1,c,0,c,A.data[A.rows-1][c]);
+  else if(type==='qk'){const h=b==='S0'?0:1;for(let i=0;i<n;i++)for(let j=0;j<=i;j++)for(let k=0;k<HD;k++){const c=h*HD+k,w=M.Q[i][c]*M.K[j][c];if(a==='Q')push(i,c,i,j,w);else push(j,c,i,j,w)}}
+  else if(type==='av')for(let i=0;i<n;i++)for(let j=0;j<=i;j++)for(let c=0;c<D;c++)push(j,c,i,c,M.A[c<HD?0:1][i][j]*M.V[j][c]);
+  else if(type==='az'){const h=a==='A0'?0:1;for(let i=0;i<n;i++)for(let j=0;j<=i;j++)for(let k=0;k<HD;k++){const c=h*HD+k;push(i,j,i,c,M.A[h][i][j]*M.V[j][c])}}
+  else for(let r=0;r<A.rows;r++)for(let c=0;c<A.cols;c++)for(let c2=0;c2<B.cols;c2++)push(r,c,r,c2,A.data[r][c]*type[c][c2]);
+  return out;
+}
+function topK(ps,K){
+  const g=new Map();ps.forEach(p=>{if(!g.has(p[2]))g.set(p[2],[]);g.get(p[2]).push(p)});
+  const m=Math.max(3,Math.round(K/(g.size||1)));
+  return [...g.values()].flatMap(a=>a.sort((x,y)=>Math.abs(y[4])-Math.abs(x[4])).slice(0,m));
+}
+function recolorConns(){
+  (G.conns||[]).forEach(cn=>{
+    const ca=cn.ls.geometry.attributes.color,per=cn.seg*2;
+    cn.base.forEach((c,i)=>{const f=focus!==null&&cn.multi&&cn.r2s[i]!==focus?.06:1;for(let v=0;v<per;v++)ca.setXYZ(i*per+v,c.r*f,c.g*f,c.b*f)});
+    ca.needsUpdate=true;
+  });
+}
+function build3D(){
+  if(!G)return;
+  const {scene}=G;
+  G.list.forEach(t=>{scene.remove(t.mesh);if(t.mesh.dispose)t.mesh.dispose();if(t.glow){scene.remove(t.glow);t.glow.geometry.dispose()}});
+  G.lines.forEach(l=>{scene.remove(l.o);l.o.geometry.dispose()});
+  LB.innerHTML='';G.T={};G.list=[];G.lines=[];G.labels=[];G.parts=[];G.pAct=true;
+  const h=n*CS,g=.55,o=(h+g)/2,q=h+g,wD=D*CS,GAP=1.15,X={};
+  let x=0;
+  [['T',CS],['EP',wD],['X0',wD],['N1',wD],['QKV',wD+.1],['S',n*CS],['A',n*CS],['Z',wD+.1],['O',wD],['X1',wD],['N2',wD],['H',FF*CS],['F',wD],['X2',wD],['XF',wD],['LB',M.voc.length*CS]]
+    .forEach(([k,w],i)=>{if(i)x+=GAP+w/2;X[k]=x;x+=w/2});
+  const by=CS/2+.15+1.3;
+  const defs=[['T',X.T,0,M.tk.map(()=>[0])],['E',X.EP,o,M.E],['P',X.EP,-o,M.P],['X0',X.X0,0,M.X0],['N1',X.N1,0,M.N1],
+    ['Q',X.QKV,q,M.Q],['K',X.QKV,0,M.K],['V',X.QKV,-q,M.V],['S0',X.S,o,M.S[0]],['S1',X.S,-o,M.S[1]],['A0',X.A,o,M.A[0]],['A1',X.A,-o,M.A[1]],
+    ['Z',X.Z,0,M.Z],['O',X.O,0,M.O],['X1',X.X1,0,M.X1],['N2',X.N2,0,M.N2],['H',X.H,0,M.H],['F',X.F,0,M.F],['X2',X.X2,0,M.X2],['XF',X.XF,0,M.XF],
+    ['L',X.LB,0,M.L],['B',X.LB,by,M.B]];
+  defs.forEach(([id,x,y,data])=>{
+    const [name,sub,kind,heads]=META[id],rows=data.length,cols=data[0].length;
+    const t={id,name,sub,kind,heads:!!heads,x,y,rows,cols,data,w:cols*CS+(heads?.1:0),h:kind==='bars'?2.6:rows*CS,vis:false,at:0,anim:true,px:[],py:[],dep:[]};
+    let mx=0;data.forEach(r=>r.forEach(v=>{if(Number.isFinite(v))mx=Math.max(mx,Math.abs(v))}));
+    t.max=kind==='prob'?1:mx||1;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const v=data[r][c],a=Number.isFinite(v)?Math.abs(v)/t.max:0;
+      t.px.push(x+(c-(cols-1)/2)*CS+(heads?(c<HD?-.05:.05):0));
+      t.py.push(kind==='bars'?y-1.3:y+((rows-1)/2-r)*CS);
+      t.dep.push(kind==='tok'?BX:kind==='bars'?Math.max(1,Math.round(a*11))*CS:kind==='prob'?(c>r?.03:.05+.9*a):Number.isFinite(v)?.1+.85*a:.03);
+    }
+    if(kind==='bars'){t.vox=[];for(let c=0;c<cols;c++)for(let l=0;l<Math.round(t.dep[c]/CS);l++)t.vox.push([c,l])}
+    t.mesh=new THREE.InstancedMesh(G.geoC,kind==='tok'||kind==='bars'?G.wm:G.mat,t.vox?t.vox.length:rows*cols);
+    t.mesh.frustumCulled=false;t.mesh.visible=false;t.mesh.userData.t=t;
+    scene.add(t.mesh);G.T[id]=t;G.list.push(t);
+    const gi=[],gy=[];
+    if(kind!=='tok'&&kind!=='bars')for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const v=data[r][c],i=r*cols+c;if(!Number.isFinite(v)||(kind==='prob'&&c>r)||Math.abs(v)/t.max<=.64)continue;
+      gi.push(i);gy.push(0);
+    }
+    if(gi.length){
+      const ps=new Float32Array(gi.length*3);
+      gi.forEach((i,k)=>{ps[k*3]=t.px[i];ps[k*3+1]=t.py[i]+gy[k];ps[k*3+2]=kind==='bars'?.12:t.dep[i]+.03});
+      const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(ps,3));gg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(gi.length*3),3));
+      t.glow=new THREE.Points(gg,kind==='tok'||kind==='bars'?G.gmc:G.gm);t.glow.visible=false;t.glow.frustumCulled=false;t.gi=gi;scene.add(t.glow);
+    }
+  });
+  const T=G.T;
+  G.list.forEach(t=>{
+    if(t.kind==='bars')return;
+    const dz=t.kind==='tok'?.3:1,bx=new THREE.BoxGeometry(t.w+.08,t.h+.08,dz),ls=new THREE.LineSegments(new THREE.EdgesGeometry(bx),G.fm);bx.dispose();
+    ls.position.set(t.x,t.y,dz/2);ls.visible=false;scene.add(ls);G.lines.push({o:ls,tid:t.id});
+  });
+  G.list.forEach(t=>{
+    if(t.id==='T')lab(`<b>输入</b><span> ${n} 个字</span>`,t.x,t.y+t.h/2+.25,0,'T',0,0,1);
+    else if(t.id==='L')lab(`<b>logits</b><span> 1×${t.cols}</span>`,t.x,t.y-t.h/2-.55,0,'L',0,0,1);
+    else if(t.id!=='B')lab(`<b>${t.name}</b><span> ${t.sub} · ${t.rows}×${t.cols}</span>`,t.x,t.y+t.h/2+.25,0,t.id,0,0,1);
+  });
+  M.tk.forEach((c,r)=>lab(esc(c),T.T.px[r]-.34,T.T.py[r],.1,'T','ch',20));
+  ['A0','A1'].forEach(id=>{const t=T[id];M.tk.forEach((c,r)=>{lab(esc(c),t.x-t.w/2-.16,t.py[r*t.cols],0,id,'sm',17);lab(esc(c),t.px[r],t.y-t.h/2-.17,0,id,'sm',17)})});
+  M.voc.forEach((c,k)=>lab(esc(c),T.L.px[k],T.L.y-CS/2-.2,0,'L','sm',17));
+  const top=M.B[0].indexOf(Math.max(...M.B[0]));
+  lab(`下一个字「${esc(M.voc[top])}」 ${(M.B[0][top]*100).toFixed(1)}%`,T.B.px[top],T.B.py[top]+T.B.dep[top]+.38,0,'B','pred');
+  lab('+',(X.EP+X.X0)/2,0,0,'X0','op');
+  lab('+',X.X1-wD/2-GAP/2,0,.3,'X1','op');
+  lab('+',X.X2-wD/2-GAP/2,0,.3,'X2','op');
+  TAGS.forEach(([id,L,st,t])=>{const tt=T[id];lab(`↩ 第${L}层 · ${t}`,tt.x,id==='L'?tt.y-tt.h/2-1.05:tt.y+tt.h/2+.75,0,id,'tag',0,0,`${LURL[L]}#s${st}`)});
+  /* 层间连线：每条曲线连接真实参与计算的一对格子，蓝 = 贡献为正，橙 = 贡献为负，越亮贡献越大 */
+  G.conns=[];
+  const rr=rng(n*131+M.voc.length),SEG=14,cq=new THREE.Vector3(),cP=new THREE.Color(0x3B9ED8),cN=new THREE.Color(0xE69156);
+  [['T','E','bc'],['E','X0','id'],['P','X0','id'],['X0','N1','id'],['N1','Q',Wq],['N1','K',Wk],['N1','V',Wv],['Q','S0','qk'],['K','S0','qk'],['Q','S1','qk'],['K','S1','qk'],
+   ['S0','A0','id'],['S1','A1','id'],['A0','Z','az'],['A1','Z','az'],['V','Z','av'],['Z','O',Wo],['O','X1','id'],['X1','N2','id'],['N2','H',W1],['H','F',W2],['F','X2','id'],
+   ['X2','XF','last'],['XF','L',M.UT],['L','B','id']]
+  .forEach(([a,b,type])=>{
+    const A=T[a],B=T[b],ps=topK(connPairs(A,B,a,b,type),60);if(!ps.length)return;
+    const mx=Math.max(...ps.map(p=>Math.abs(p[4])))||1,pos=new Float32Array(ps.length*SEG*6),base=[],r2s=[];
+    ps.forEach(([r,c,r2,c2,w],i)=>{
+      const p0=cellP(A,r,c),p2=cellP(B,r2,c2);p0.z=p2.z=.06;
+      const m=p0.clone().add(p2).multiplyScalar(.5);m.y+=(rr()-.5)*.7;m.z+=.15+(rr()-.5)*.6;
+      for(let s=0;s<SEG;s++)for(let e=0;e<2;e++){
+        const u=(s+e)/SEG,k=1-u;cq.copy(p0).multiplyScalar(k*k).addScaledVector(m,2*k*u).addScaledVector(p2,u*u);
+        pos.set([cq.x,cq.y,cq.z],(i*SEG*2+s*2+e)*3);
+      }
+      base.push((w>0?cP:cN).clone().multiplyScalar(.18+.82*Math.pow(Math.abs(w)/mx,.8)));r2s.push(r2);
+    });
+    const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(pos,3));ge.setAttribute('color',new THREE.BufferAttribute(new Float32Array(pos.length),3));
+    const ls=new THREE.LineSegments(ge,G.lnm);ls.visible=false;ls.frustumCulled=false;scene.add(ls);
+    G.lines.push({o:ls,tid:b});G.conns.push({ls,base,r2s,multi:B.rows===n&&n>1,seg:SEG});
+  });
+  const arc=(a,b,peak)=>{
+    const A=T[a],B=T[b],y0=A.y+A.h/2+.55,y1=B.y+B.h/2+.55,cy=(peak-.25*y0)/.75;
+    const cu=new THREE.CubicBezierCurve3(new THREE.Vector3(A.x,y0,0),new THREE.Vector3(A.x,cy,0),new THREE.Vector3(B.x,cy,0),new THREE.Vector3(B.x,y1+.12,0));
+    const tb=new THREE.Mesh(new THREE.TubeGeometry(cu,90,.035,8,false),G.am);tb.visible=false;scene.add(tb);G.lines.push({o:tb,tid:b});
+    const cn=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,16),G.am);cn.rotation.x=Math.PI;cn.position.set(B.x,y1,0);cn.visible=false;scene.add(cn);G.lines.push({o:cn,tid:b});
+    lab('残差连接',(A.x+B.x)/2,peak+.22,0,b,'res');
+  };
+  arc('X0','X1',q+h/2+1.05);arc('X1','X2',h/2+1.15);
+  G.grid.position.set(x/2,-(q+h/2+.9),0);
+  G.bounds=[...G.list.map(t=>t.id)];
+  applyColors();
+}
+function upd(t,now){
+  let done=true;t.mesh.visible=t.vis;
+  if(t.vox){
+    t.vox.forEach(([c,l],k)=>{
+      let s=0;if(t.vis){const q=(now-t.at-c*.018-l*.035)/.3;s=q<=0?0:q>=1?1:1-(1-q)**3;if(q<1)done=false}
+      const z=Math.max(s,1e-4);M4.makeScale(z,z,z*BX);M4.setPosition(t.px[c],t.py[c]+l*CS+CS/2,-BX/2*z);t.mesh.setMatrixAt(k,M4);
+    });
+    t.mesh.instanceMatrix.needsUpdate=true;if(done)t.anim=false;return;
+  }
+  for(let r=0;r<t.rows;r++)for(let c=0;c<t.cols;c++){
+    const i=r*t.cols+c;let s=0;
+    if(t.vis){const k=(now-t.at-c*.018-r*.012)/.35;s=k<=0?0:k>=1?1:1-(1-k)**3;if(k<1)done=false}
+    const z=Math.max(s,1e-4);
+    if(t.kind==='bars')M4.makeScale(z,z*t.dep[i],z);else M4.makeScale(z,z,z*t.dep[i]);
+    M4.setPosition(t.px[i],t.py[i],0);t.mesh.setMatrixAt(i,M4);
+  }
+  t.mesh.instanceMatrix.needsUpdate=true;if(done)t.anim=false;
+}
+function cellP(t,r,c){const i=r*t.cols+c;return new THREE.Vector3(t.px[i],t.py[i],t.kind==='bars'?0:.12)}
+function spawn(A,r,c,B,r2,c2,dl){
+  if(G.parts.length>=1200)return;
+  const a=cellP(A,r,c),b=cellP(B,r2,c2),v=A.data[r][c];
+  const col=A.kind==='tok'?C.ice:A.kind==='bars'||A.kind==='prob'?C.pPos:v<0?C.pNeg:C.pPos;
+  const d=a.distanceTo(b),m=a.clone().add(b).multiplyScalar(.5);m.y+=.25+d*.1;m.z+=.9+d*.04;
+  G.parts.push({a,b,m,col,s:clock()+dl,d:.85+Math.random()*.35});
+}
+function spawnFlow(aid,bid,type,dl){
+  const A=G.T[aid],B=G.T[bid],R=Math.random,ri=k=>Math.floor(R()*k),jit=()=>dl+R()*.55;
+  const rows=focus===null?[...Array(n).keys()]:[focus],per=focus===null?Math.max(2,Math.round(30/n)):10;
+  const sc=r=>A.kind==='score'||A.kind==='prob'?ri(r+1):ri(A.cols);
+  if(type==='row')rows.forEach(r=>{for(let k=0;k<per;k++)spawn(A,r,sc(r),B,r,ri(B.cols),jit())});
+  else if(type==='qk'){const hd=bid==='S0'?0:1;rows.forEach(i=>{for(let j=0;j<=i;j++)spawn(A,aid==='Q'?i:j,hd*HD+ri(HD),B,i,j,jit())})}
+  else if(type==='av')rows.forEach(i=>[0,1].forEach(hd=>{for(let k=0;k<per;k++){const w=M.A[hd][i];let u=R(),j=0;while(j<i&&u>w[j]){u-=w[j];j++}spawn(A,j,hd*HD+ri(HD),B,i,hd*HD+ri(HD),jit())}}));
+  else if(type==='last')for(let k=0;k<32;k++)spawn(A,A.rows-1,ri(A.cols),B,0,ri(B.cols),jit());
+  else if(type==='col')for(let c=0;c<B.cols;c++)spawn(A,0,c,B,0,c,dl+R()*.3);
+}
+function updParts(now){
+  const P=G.parts,pm=G.pm;let k=0;
+  for(let i=0;i<P.length;i++){
+    const p=P[i],u=(now-p.s)/p.d;if(u>1)continue;P[k++]=p;
+    if(u<0)M4.makeScale(1e-4,1e-4,1e-4);
+    else{const a=1-u,s=.75+.45*Math.sin(Math.PI*u);pa.copy(p.a).multiplyScalar(a*a).addScaledVector(p.m,2*a*u).addScaledVector(p.b,u*u);M4.makeScale(s,s,s).setPosition(pa)}
+    pm.setMatrixAt(k-1,M4);pm.setColorAt(k-1,p.col);
+  }
+  P.length=k;pm.count=k;pm.instanceMatrix.needsUpdate=true;pm.instanceColor.needsUpdate=true;G.pAct=k>0;
+}
+function fitIds(ids,dir,kk){
+  const c=G.camera;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  ids.forEach(id=>{const t=G.T[id];x0=Math.min(x0,t.x-t.w/2);x1=Math.max(x1,t.x+t.w/2);y0=Math.min(y0,t.y-t.h/2);y1=Math.max(y1,t.y+t.h/2)});
+  x0-=.7;x1+=.7;y0-=.7;y1+=.8;
+  const tg=new THREE.Vector3((x0+x1)/2,(y0+y1)/2,0),tn=Math.tan(c.fov*Math.PI/360);
+  const d=Math.max((y1-y0)/2/tn,(x1-x0)/2/tn/c.aspect,3.4)*(kk||1.05);
+  return {p:tg.clone().addScaledVector(dir,d),t:tg};
+}
+function ovFit(){
+  if(G.camera.aspect>=1.05)return fitIds(G.bounds,ODIR,1.08);
+  const f=fitIds(G.bounds,ODIR,1),xs=G.list.map(t=>t.x),w=Math.max(...xs)-Math.min(...xs);
+  f.p=f.t.clone().addScaledVector(new THREE.Vector3(-.8,.55,.85).normalize(),w*.95);return f;
+}
+const curFit=()=>STEPS[cur].all?ovFit():fitIds(STEPS[cur].fo,DIR);
+function flyTo(f,dur){G.tw={p0:G.camera.position.clone(),t0:G.controls.target.clone(),p1:f.p,t1:f.t,s:clock(),d:RM?0:dur}}
+function go(i,anim){
+  i=Math.max(0,Math.min(STEPS.length-1,i));cur=i;lastT=clock();
+  panel();
+  if(!G)return;
+  if(RM)anim=false;
+  const now=clock(),s=STEPS[i],fresh=new Set(),at={};
+  STEPS.forEach((st,k)=>st.show.forEach(id=>{
+    const t=G.T[id];
+    if(s.all){if(!t.vis){t.vis=true;t.at=anim?now+.15+t.x*.03:now-9;t.anim=true}else if(t.at>now+3){t.at=now-9;t.anim=true}}
+    else if(k<i||(k===i&&!anim)){if(!t.vis||t.at>now){t.vis=true;t.at=now-9;t.anim=true}}
+    else if(k===i){fresh.add(id);t.vis=true;t.anim=true}
+    else if(t.vis){t.vis=false;t.anim=true}
+  }));
+  G.parts.length=0;G.pAct=true;
+  if(anim&&!s.all){
+    const st=f=>fresh.has(f[0])?at[f[0]]+.3:0;
+    s.show.forEach(id=>{let a=.1;s.fl.forEach(f=>{if(f[1]===id)a=Math.max(a,st(f)+.8)});at[id]=a;G.T[id].at=now+a});
+    s.fl.forEach(f=>spawnFlow(f[0],f[1],f[2],st(f)));
+  }
+  G.moved=false;flyTo(curFit(),1.1);
+}
+function placeLabels(now){
+  const w=G.W,h=G.H,cp=G.camera.position,ppu=h/(2*Math.tan(G.camera.fov*Math.PI/360));
+  for(const L of G.labels){
+    const t=G.T[L.tid];let show=t.vis&&now>=t.at+.2;
+    if(show){v3.copy(L.p).project(G.camera);if(v3.z>1||Math.abs(v3.x)>1.15||Math.abs(v3.y)>1.15)show=false}
+    let ds=0;if(show){ds=cp.distanceTo(L.p);show=L.small?ppu*CS/ds>=L.small:ds<60}
+    if(show&&L.tag)show=STEPS[cur].all?ppu*CS/ds>=9:STEPS[cur].show.includes(L.tid);
+    if(show&&L.title){const far=ppu*D*CS/ds<120;if(far!==L.far){L.el.classList.toggle('far',far);L.far=far}}
+    if(show!==L.on){L.el.hidden=!show;L.on=show}
+    if(show)L.el.style.transform=`translate(${((v3.x+1)/2*w).toFixed(1)}px,${((1-v3.y)/2*h).toFixed(1)}px) translate(-50%,-50%)`;
+  }
+}
+function tipText(t,r,c){
+  const v=t.data[r][c],ch=M.tk;
+  if(t.kind==='tok')return `第 ${r+1} 个 token「${ch[r]}」，词表编号 ${M.voc.indexOf(ch[r])}`;
+  if(t.id==='L')return `「${M.voc[c]}」的 logit = ${v.toFixed(3)}`;
+  if(t.id==='B')return `「${M.voc[c]}」的概率 = ${(v*100).toFixed(2)}%`;
+  if(t.kind==='score'||t.kind==='prob'){if(c>r)return `「${ch[r]}」看「${ch[c]}」：被掩码，不能看未来`;return `${t.sub}：「${ch[r]}」看「${ch[c]}」 = ${v.toFixed(3)}`}
+  if(t.id==='XF')return `${t.name} 第 ${c} 维 = ${v.toFixed(3)}`;
+  return `${t.name}「${ch[r]}」第 ${c} 维 = ${v.toFixed(3)}`;
+}
+let ray,mp,hoverEv=null,downAt=null;
+function pick(e){
+  const r=wrap.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mp,G.camera);
+  const h=ray.intersectObjects(G.list.filter(t=>t.vis).map(t=>t.mesh))[0];
+  if(!h)return null;const t=h.object.userData.t,id=t.vox?t.vox[h.instanceId][0]:h.instanceId;return {t,r:Math.floor(id/t.cols),c:id%t.cols,x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function showTip(p){
+  if(!p){tip.hidden=true;return}
+  tip.textContent=tipText(p.t,p.r,p.c);tip.hidden=false;
+  const x=Math.min(p.x+14,G.W-tip.offsetWidth-6),y=p.y+18>G.H-34?p.y-38:p.y+18;
+  tip.style.transform=`translate(${Math.max(6,x)}px,${y}px)`;
+}
+function resize(){
+  const w=wrap.clientWidth,h=wrap.clientHeight;if(w===G.W&&h===G.H)return;
+  G.W=w;G.H=h;G.renderer.setSize(w,h);G.camera.aspect=w/h;G.camera.updateProjectionMatrix();
+  if(M&&!G.moved)flyTo(curFit(),0);
+}
+function loop(){
+  requestAnimationFrame(loop);
+  const now=clock();
+  if(playing&&now-lastT>4.2){if(cur<STEPS.length-1)go(cur+1,true);else{playing=false;$('#play').textContent='播放'}}
+  const tw=G.tw;
+  if(tw){let k=tw.d?Math.min(1,(now-tw.s)/tw.d):1;k=k<.5?4*k**3:1-(-2*k+2)**3/2;G.camera.position.lerpVectors(tw.p0,tw.p1,k);G.controls.target.lerpVectors(tw.t0,tw.t1,k);if(k>=1)G.tw=null}
+  G.controls.update();
+  const dd=G.camera.position.distanceTo(G.controls.target);if(G.scene.fog){G.scene.fog.near=dd*.85;G.scene.fog.far=dd*3}
+  if(!RM)G.gm.opacity=.6+.22*Math.sin(now*2.4);
+  G.list.forEach(t=>{if(t.anim)upd(t,now);if(t.glow)t.glow.visible=t.vis&&!t.anim});
+  if(G.parts.length||G.pAct)updParts(now);
+  G.lines.forEach(l=>{const t=G.T[l.tid];l.o.visible=t.vis&&now>=t.at});
+  placeLabels(now);
+  if(hoverEv){showTip(pick(hoverEv));hoverEv=null}
+  G.renderer.render(G.scene,G.camera);
+}
+
+/* ---------- 事件 ---------- */
+dotsEl.onclick=e=>{const b=e.target.closest('button');if(b){setPlay(false);go(+b.dataset.i,true)}};
+$('#prev').onclick=()=>{setPlay(false);go(cur-1,true)};
+$('#next').onclick=()=>{setPlay(false);go(cur+1,true)};
+$('#ov').onclick=()=>{setPlay(false);go(0,true)};
+$('#play').onclick=()=>setPlay(!playing);
+$('#cp').onclick=async()=>{const b=$('#cp');try{await navigator.clipboard.writeText(CODE[cur].py(M));b.textContent='已复制'}catch(e){b.textContent='复制失败'}setTimeout(()=>{b.textContent='复制'},1600)};
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(b)setFocus(b.dataset.f===''?null:+b.dataset.f)};
+$('#f').onsubmit=e=>{e.preventDefault();setPlay(false);setSentence($('#sent').value,cur)};
+$('#sx').onclick=e=>{if(e.target.id!=='again')return;const k=M.B[0].indexOf(Math.max(...M.B[0]));setSentence(M.tk.join('')+M.voc[k],STEPS.length-1);if(G){G.moved=true;flyTo(ovFit(),1.3)}};
+$('#shapes').onclick=e=>{const b=e.target.closest('button');if(!b)return;setPlay(false);go(+b.dataset.i,true);wrap.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'})};
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='ArrowRight'){setPlay(false);go(cur+1,true)}else if(e.key==='ArrowLeft'){setPlay(false);go(cur-1,true)}});
+
+/* ---------- 启动 ---------- */
+try{if(window.THREE&&THREE.OrbitControls)init3D()}catch(e){G=null}
+if(G){
+  $('#load').remove();
+  ray=new THREE.Raycaster();mp=new THREE.Vector2();
+  const cv=G.renderer.domElement;
+  cv.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')hoverEv=e});
+  cv.addEventListener('pointerleave',()=>{tip.hidden=true});
+  cv.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+  cv.addEventListener('pointerup',e=>{
+    if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6){downAt=null;return}
+    downAt=null;const p=pick(e);showTip(p);
+    if(p&&p.t.rows===n&&n>1)setFocus(focus===p.r?null:p.r);
+  });
+  const ro=new ResizeObserver(resize);ro.observe(wrap);
+  resize();
+}else $('#load').textContent='3D 视图没能加载（需要 WebGL），右侧的分步讲解仍然可用。';
+let saved='';try{saved=localStorage.getItem('tf-flow-sent')||''}catch(e){}
+setSentence(saved||'我爱机器学习',0);
+if(G)loop();
+}
+</script>
