@@ -18,9 +18,22 @@
 
 完整的教学方案在 [docs/plan.md](docs/plan.md)。
 
+## 组件库 nnviz
+
+七个页面共用的样式和 3D 组件都在 [nnviz/](nnviz/) 目录：星空背景、方块墙、磨砂立方体、发光连线、飞行粒子、分步讲解、公式和代码面板。[组件样例](https://wuliubao.github.io/kxb-to-transformer/nnviz/gallery.html)把每个组件演示一遍，用法见 [nnviz/README.md](nnviz/README.md)，参数见 [nnviz/API.md](nnviz/API.md)。
+
+其他项目可以直接引用（`@v1.1.0` 写死版本）：
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@v1.1.0/nnviz/nnviz.css">
+<script src="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@v1.1.0/nnviz/nnviz.js"></script>
+```
+
+nnviz.js 要在 three.js r128 和 OrbitControls 之后加载。
+
 ## 本地运行
 
-不需要构建，所有页面都是单个 HTML 文件。在仓库目录里起一个静态服务器：
+不需要构建。每个页面是一个 HTML 文件，共用 `nnviz/` 里的组件库。在仓库目录里起一个静态服务器：
 
 ```bash
 python3 -m http.server 8000

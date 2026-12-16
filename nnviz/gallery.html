@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>nnviz 组件样例</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400&family=Noto+Sans+SC:wght@400;600;900&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nnviz.css">
+
+<header class="band"><div class="in">
+<h1>nnviz 组件样例</h1>
+<p>整套课程页面的公共零件都收进了 nnviz.js 和 nnviz.css。这一页只用这两个文件，拿一次矩阵乘法 Y = XW + b 和一步梯度下降，把每个零件演示一遍：星空舞台、方块墙、磨砂立方体、连线、飞行粒子、标签和回扣、分步面板、公式、代码。</p>
+</div></header>
+
+<section class="band main"><div class="in">
+<div class="viz">
+  <div class="stage" id="stage"><div class="load" id="load">正在加载 3D 视图…</div></div>
+  <div class="bar">
+    <button type="button" id="prev">← 上一步</button>
+    <button type="button" id="play" class="pri">播放讲解</button>
+    <button type="button" id="next">下一步 →</button>
+    <div class="dots" id="dots"></div>
+  </div>
+  <p class="key"><i style="background:var(--pos)"></i>正数 <i style="background:var(--neg)"></i>负数，越亮、越厚绝对值越大。粒子：<i style="background:var(--fwd)"></i>前向计算 <i style="background:var(--gp)"></i>反向梯度 <i style="background:var(--res)"></i>参数更新</p>
+  <div class="ctrl">
+    <div class="rd"><div class="big"><span>损失 L</span><output id="rL">0</output></div><div><span>步数</span><output id="rs">0</output></div><div><span>学习率 η</span><output id="re">0.3</output></div><div><span>聚焦</span><output id="rf">全部</output></div></div>
+    <div>
+      <div class="btns"><button type="button" class="pri" id="bTrain">训练</button><button type="button" id="bStep">单步</button><button type="button" id="bNew">换一组数据</button></div>
+      <p class="status" id="status"></p>
+    </div>
+    <div>
+      <p class="cnt" style="margin:0 0 6px">聚焦一行样本，其余压暗</p>
+      <div class="chips" id="chips" role="group" aria-label="聚焦样本"></div>
+    </div>
+  </div>
+  <div class="code">
+    <div class="ch"><b>代码</b><span>NumPy 版本，高亮的是这一步对应的行，注释里是此刻的数值</span></div>
+    <pre id="code" aria-label="矩阵乘法和梯度下降的 Python 代码"></pre>
+  </div>
+</div>
+<aside class="panel">
+  <div class="cnt" id="cnt">总览</div>
+  <h2 id="st">全程总览</h2>
+  <p id="sd"></p>
+  <div class="fx" id="sf"></div>
+  <div id="sb"></div>
+  <p class="fw" id="fw"></p>
+</aside>
+</div></section>
+
+<section class="band flow"><div class="in cols2">
+<div>
+  <h2>零件清单</h2>
+  <div class="parts">
+    <div><b>NV.stage</b><span>舞台：深空底色、网格地面、随镜头距离变化的雾、轨道相机、HTML 标签层、悬停提示、粒子池。</span></div>
+    <div><b>NV.stars</b><span>星空：1400 个冰蓝、暖橙小光点，绕场景中心约 9 分钟转一圈，按场景宽度等比放大。</span></div>
+    <div><b>NV.wall</b><span>方块墙：rows×cols 个方块，正数冰蓝、负数琥珀橙，越大越亮越厚；材质可选发光方块或磨砂立方体。</span></div>
+    <div><b>NV.links</b><span>连线：半透明叠加发光的贝塞尔曲线，按权重正负和大小着色，前向、梯度、更新三种配色。</span></div>
+    <div><b>S.spark</b><span>飞行粒子：小实心球沿曲线从一格飞到另一格，部件随粒子到达依次长出来。</span></div>
+    <div><b>NV.steps</b><span>分步讲解：圆点进度条、上一步/下一步、自动播放、方向键、#s3 这样的链接直达第 3 步。</span></div>
+    <div><b>NV.code</b><span>代码面板：注释对齐，实时数值用薄荷绿，当前步骤对应的行高亮。</span></div>
+    <div><b>NV.formulas</b><span>公式：KaTeX 渲染成 MathML，数值随参数实时变化。</span></div>
+  </div>
+</div>
+<div>
+  <h2>配色的意思</h2>
+  <div class="parts">
+    <div><b style="color:var(--pos)">冰蓝 / 琥珀橙</b><span>数值的正 / 负。接近 0 的格子隐入背景。</span></div>
+    <div><b style="color:var(--ice)">冰白</b><span>只有大小没有正负的量：平方、损失、概率。</span></div>
+    <div><b style="color:var(--gp)">品红 / 电光紫</b><span>反向传播的梯度（正 / 负）。</span></div>
+    <div><b style="color:var(--res)">青绿</b><span>参数更新、残差连接。</span></div>
+    <div><b>薄荷绿</b><span>当前步骤、实时数值、链接和回扣标签。</span></div>
+  </div>
+  <p class="note">这些零件来自 <a href="../layer0-line.html">第0层</a> 到 <a href="../summary.html">汇总层</a> 的七个页面。</p>
+</div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="nnviz.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const N=6,DI=3,DO=4,ETA=.3;
+const L3='../layer3-matrix.html',L4='../layer4-mlp.html';
+
+/* ---------- 数据和计算 ---------- */
+const D={};let seed=20261216;
+function newData(){
+  const r=NV.rng(seed++),g=()=>NV.gauss(r);
+  D.X=[...Array(N)].map(()=>[...Array(DI)].map(()=>+(g()*1.1).toFixed(2)));
+  const Wt=[...Array(DI)].map(()=>[...Array(DO)].map(()=>g()*.9)),bt=[...Array(DO)].map(()=>g()*.5);
+  D.T=D.X.map(x=>bt.map((b,c)=>+(b+x.reduce((s,v,k)=>s+v*Wt[k][c],0)).toFixed(2)));
+  D.W=[...Array(DI)].map(()=>[...Array(DO)].map(()=>+(g()*.5).toFixed(2)));
+  D.b=[...Array(DO)].fill(0);D.step=0;compute();
+}
+function compute(){
+  D.Y=D.X.map(x=>D.b.map((b,c)=>b+x.reduce((s,v,k)=>s+v*D.W[k][c],0)));
+  D.E=D.Y.map((y,r)=>y.map((v,c)=>v-D.T[r][c]));
+  const M=N*DO;D.L=D.E.flat().reduce((s,e)=>s+e*e,0)/M;
+  D.G=[...Array(DI)].map((_,k)=>[...Array(DO)].map((_,c)=>2/M*D.X.reduce((s,x,r)=>s+x[k]*D.E[r][c],0)));
+  D.gb=[...Array(DO)].map((_,c)=>2/M*D.E.reduce((s,e)=>s+e[c],0));
+}
+function doStep(){
+  D.W=D.W.map((w,k)=>w.map((v,c)=>v-ETA*D.G[k][c]));D.b=D.b.map((v,c)=>v-ETA*D.gb[c]);D.step++;compute();
+}
+newData();
+let focus=null,cur=0,S=null,P={},LK={},training=false,acc=0;
+
+/* ---------- 步骤 ---------- */
+const ALL=['X','W','b','Y','T','E','L','G'];
+const STEPS=[
+{t:'全程总览',all:1,code:[],
+ d:'一次矩阵乘法加一步梯度下降，用到了全部零件。按「下一步」逐个看：舞台和星空、方块墙、磨砂立方体、连线和粒子、残差和损失、反向梯度、参数更新。',
+ f:()=>['Y = XW + \\mathbf b',`L = \\frac{1}{24}\\sum (Y - T)^2 = ${NV.live(D.L,3)}`],
+ fw:'每一步只多出一两个部件，旧部件留在场上，镜头飞到新部件那里。'},
+{t:'舞台和星空',show:[],fo:['X','Y','E'],code:[],
+ d:'NV.stage 建好深空底色、网格地面和轨道相机：拖动旋转，滚轮缩放，右键平移。NV.stars 撒下 1400 个很小的冰蓝、暖橙光点，绕场景中心慢慢转。雾跟着镜头距离变化，近处清楚，远处隐入背景。',
+ f:()=>['\\text{星空：}\\ 1400\\ \\text{个光点},\\ \\omega = 0.012\\ \\text{rad/s}'],
+ fw:'星空在场景里所有部件注册完之后创建，范围按场景宽度等比放大，所以每页看起来密度一样。'},
+{t:'方块墙：输入 X',show:['X'],fo:['X'],code:[1],
+ d:'NV.wall 把一个 6×3 的矩阵排成方块墙：冰蓝是正数，琥珀橙是负数，绝对值越大越亮、越厚，接近 0 的格子隐入背景。方块一格一格长出来。把鼠标放在格子上能看到数值。',
+ f:i=>[`X \\in \\mathbb{R}^{6\\times 3}`,`x_{${i+1}} = (${D.X[i].map(v=>NV.live(v)).join(',\\ ')})`],
+ fw:'同一套颜色规则用在所有部件上：看颜色就知道正负，看亮度和厚度就知道大小。'},
+{t:'磨砂立方体：权重 W',show:['W','b'],fo:['X','W','b'],code:[3,4],tags:['W3'],
+ d:'权重矩阵用磨砂半透明立方体（mat: \'vox\'），和发光方块区分开：它是要被训练的参数。偏置 b 是一排普通方块。旁边的绿色标签是回扣，点一下跳回学过它的那一层。',
+ f:()=>[`W \\in \\mathbb{R}^{3\\times 4},\\quad \\mathbf b \\in \\mathbb{R}^{4}`,`w_{11} = ${NV.live(D.W[0][0])}`],
+ back:[{href:L3+'#s2',title:'第3层 · 矩阵 Wx + b',why:'几个神经元并排，就是一次矩阵乘法'}],
+ fw:'回扣标签只在用到旧零件的那一步出现。'},
+{t:'连线和飞行粒子',show:['Y'],fo:['X','W','b','Y'],fl:['XY','WY','bY'],code:[6],
+ d:'NV.links 画出每一项乘积对应的连线：颜色看正负，亮度看大小，叠加发光。进入这一步时，小球沿连线飞向 Y，Y 的方块在粒子到达后才长出来。',
+ f:i=>[`\\hat y_{${i+1},c} = \\sum_{k=1}^{3} x_{${i+1},k}\\,w_{k,c} + b_c`,`\\hat y_{${i+1},1} = ${NV.live(D.Y[i][0])}`],
+ fw:'聚焦某一行时，其余行的连线和方块压暗，只看这一个样本怎么算出来。'},
+{t:'残差和损失',show:['T','E','L'],fo:['Y','T','E','L'],fl:['YE','TE','EL'],code:[7,8],
+ d:'真实值 T 和预测 Y 相减得到残差 E，再平方取平均得到损失 L。L 只有大小，所以用冰白（kind: \'mag\'），也用磨砂立方体。',
+ f:i=>[`e_{${i+1},1} = \\hat y_{${i+1},1} - y_{${i+1},1} = ${NV.live(D.E[i][0])}`,`L = ${NV.live(D.L,3)}`],
+ fw:'前向粒子是天青蓝和暖橙；下一步的梯度会换成品红和电光紫。'},
+{t:'反向梯度',show:['G'],fo:['X','E','G'],fl:['XG','EG'],code:[9,10],tags:['G4'],
+ d:'梯度 ∂L/∂W 是每个样本的“误差 × 输入”加起来，也就是 Xᵀ 乘 E。品红和电光紫的粒子从残差和输入流向梯度，这就是“反向”。',
+ f:()=>['\\frac{\\partial L}{\\partial W} = \\frac{2}{24}X^\\top E',`\\frac{\\partial L}{\\partial w_{11}} = ${NV.live(D.G[0][0])}`],
+ back:[{href:L4+'#s8',title:'第4层 · 反向传播',why:'链式法则把误差一路传回每个旋钮'}],
+ fw:'梯度墙也按正负配色，但粒子颜色告诉你这是反向流动。'},
+{t:'参数更新',show:[],fo:['W','b','G'],fl:['GW'],code:[11,12],step:1,
+ d:'青绿粒子从梯度飞回权重，W 闪一下绿光：每个参数沿梯度反方向走一小步。走完这一步，Y、E、L 都跟着变。按「训练」可以连续走下去，看损失一路下降。',
+ f:()=>[`W \\leftarrow W - \\eta\\,\\frac{\\partial L}{\\partial W},\\quad \\eta = ${ETA}`,`L = ${NV.live(D.L,3)}`],
+ fw:'青绿只用于“参数被更新”这一件事。'}
+];
+STEPS.forEach((s,i)=>{s.intro=i});
+
+/* ---------- 面板 ---------- */
+function codeLines(){
+  return [
+    ['import numpy as np'],
+    ['X = np.random.randn(6, 3)','# 6 个样本，每个 3 维'],
+    ['T = X @ W_true + b_true','# 真实值（模型看不到 W_true）'],
+    ['W = np.random.randn(3, 4) * 0.5','# 权重：3 维 → 4 维'],
+    ['b = np.zeros(4)'],
+    ['for step in range(200):',`# → step = ${D.step}`,1],
+    ['    Y = X @ W + b',`# → Y[0] = [${D.Y[0].map(v=>NV.fmt(v)).join(', ')}]`,1],
+    ['    E = Y - T','# 残差'],
+    ['    L = np.mean(E ** 2)',`# → L = ${NV.fmt(D.L,3)}`,1],
+    ['    dW = 2 * X.T @ E / E.size','# 梯度：误差 × 输入，再求和'],
+    ['    db = 2 * E.sum(0) / E.size'],
+    ['    W -= lr * dW',`# lr = ${ETA}`],
+    ['    b -= lr * db']
+  ];
+}
+function panel(){
+  const s=STEPS[cur],i=focus===null?0:focus;
+  $('#cnt').textContent=cur?`第 ${cur} 步 / 共 ${STEPS.length-1} 步`:'总览';
+  $('#st').textContent=s.t;$('#sd').textContent=s.d;
+  NV.formulas($('#sf'),s.f(i));
+  $('#sb').innerHTML=NV.backHTML(s.back);
+  $('#fw').innerHTML='<b>说明：</b>';$('#fw').append(s.fw);
+  NV.code($('#code'),codeLines(),s.code);
+}
+function ui(){
+  $('#rL').textContent=NV.fmt(D.L,3);$('#rs').textContent=D.step;$('#rf').textContent=focus===null?'全部':'第 '+(focus+1)+' 行';
+  $('#bTrain').textContent=training?'暂停':'训练';
+  $('#status').innerHTML=D.L<.01?`<b>收敛了。</b>${D.step} 步后损失只剩 ${NV.fmt(D.L,3)}。`:`<b>L = ${NV.fmt(D.L,3)}</b>：按「单步」走一步，或者「训练」连续走。`;
+  panel();
+}
+$('#chips').innerHTML=['全部',1,2,3,4,5,6].map((t,k)=>`<button type="button" data-f="${k-1}" aria-pressed="${k===0}">${t}</button>`).join('');
+
+/* ---------- 3D ---------- */
+function build(){
+  S=NV.stage($('#stage'),{floor:-3.2});
+  const w=(id,o)=>P[id]=NV.wall(S,Object.assign({id,rowLabels:o.rows===N},o));
+  w('X',{x:-6.2,y:0,rows:N,cols:DI,scale:2,label:'X',sub:'输入'});
+  w('W',{x:-2.4,y:2.7,rows:DI,cols:DO,scale:1.2,mat:'vox',label:'W',sub:'权重'});
+  w('b',{x:-2.4,y:1.55,rows:1,cols:DO,scale:1,label:'b'});
+  w('Y',{x:.6,y:0,rows:N,cols:DO,scale:3,label:'ŷ',sub:'预测'});
+  w('T',{x:2.8,y:0,rows:N,cols:DO,scale:3,label:'y',sub:'真实值'});
+  w('E',{x:5,y:0,rows:N,cols:DO,scale:2,label:'e',sub:'残差'});
+  w('L',{x:7.3,y:0,rows:1,cols:1,cell:.6,kind:'mag',mat:'vox',scale:6,fixedDepth:.6,label:'L',sub:'损失'});
+  w('G',{x:5,y:2.9,rows:DI,cols:DO,scale:.6,label:'∂L/∂W',sub:'梯度'});
+  P.L.title.el.innerHTML='<b>L</b> = <em></em>';
+  // 回扣标签
+  S.label('↩ 第3层 · Wx + b',[P.W.x,P.W.y+P.W.h/2+.8,0],{cls:'tag',href:L3+'#s2',when:()=>cur===3});
+  S.label('↩ 第4层 · 反向传播',[P.G.x,P.G.y+P.G.h/2+.8,0],{cls:'tag',href:L4+'#s8',when:()=>cur===6});
+  // 连线
+  const pairsXY=[],pairsWY=[],pairsbY=[],id=[],pXG=[],pEG=[],pEL=[],pGW=[];
+  for(let r=0;r<N;r++)for(let c=0;c<DO;c++){for(let k=0;k<DI;k++){pairsXY.push([r,k,r,c]);pairsWY.push([k,c,r,c])}pairsbY.push([0,c,r,c]);id.push([r,c,r,c]);pEL.push([r,c,0,0])}
+  for(let k=0;k<DI;k++)for(let c=0;c<DO;c++){for(let r=0;r<N;r++){pXG.push([r,k,k,c]);pEG.push([r,c,k,c])}pGW.push([k,c,k,c])}
+  const L=(name,from,to,pairs,mode)=>LK[name]=NV.links(S,{from:P[from],to:P[to],pairs,mode,group:'ln'+name,seed:name.length*31+pairs.length});
+  L('XY','X','Y',pairsXY,'fwd');L('WY','W','Y',pairsWY,'fwd');L('bY','b','Y',pairsbY,'fwd');
+  L('YE','Y','E',id,'fwd');L('TE','T','E',id,'fwd');L('EL','E','L',pEL,'fwd');
+  L('XG','X','G',pXG,'grad');L('EG','E','G',pEG,'grad');L('GW','G','W',pGW,'upd');
+  NV.stars(S);
+  S.refit=curFit;
+  S.hover(e=>{
+    const meshes=Object.values(P).filter(W=>S.visible(W.id)).map(W=>W.mesh);
+    const h=S.pick(e,meshes);if(!h)return null;
+    const W=h.object.userData.wall,r=Math.floor(h.instanceId/W.cols),c=h.instanceId%W.cols;
+    return {html:`${NV.esc(W.id==='L'?'L':W.id+'['+(r+1)+']['+(c+1)+']')} = ${NV.fmt(W.get(r,c),3)}`};
+  });
+  refresh();
+}
+function weightsOf(name){
+  const X=D.X,W=D.W,E=D.E;
+  switch(name){
+    case 'XY':case 'WY':{const o=[];for(let r=0;r<N;r++)for(let c=0;c<DO;c++)for(let k=0;k<DI;k++)o.push(X[r][k]*W[k][c]);return o}
+    case 'bY':{const o=[];for(let r=0;r<N;r++)for(let c=0;c<DO;c++)o.push(D.b[c]);return o}
+    case 'YE':return D.Y.flat();case 'TE':return D.T.flat().map(v=>-v);
+    case 'EL':return E.flat().map(e=>e*e);
+    case 'XG':case 'EG':{const o=[];for(let k=0;k<DI;k++)for(let c=0;c<DO;c++)for(let r=0;r<N;r++)o.push(X[r][k]*E[r][c]);return o}
+    case 'GW':return D.G.flat().map(v=>-v);
+  }
+}
+function rowOf(name,i){  // 连线 i 属于哪一行样本（用于聚焦压暗）
+  if(name==='XY'||name==='WY')return Math.floor(i/(DO*DI));
+  if(name==='bY'||name==='YE'||name==='TE'||name==='EL')return Math.floor(i/DO);
+  if(name==='XG'||name==='EG')return i%N;
+  return null;
+}
+function refresh(){
+  if(S){
+    P.X.set(D.X);P.W.set(D.W);P.b.set(D.b);P.Y.set(D.Y);P.T.set(D.T);P.E.set(D.E);P.L.set([D.L]);P.G.set(D.G);
+    P.L.title.el.querySelector('em').textContent=NV.fmt(D.L,3);
+    ['X','Y','T','E'].forEach(id=>P[id].focus(focus));
+    for(const n in LK)LK[n].weights(weightsOf(n),focus===null?null:i=>{const r=rowOf(n,i);return r!==null&&r!==focus});
+  }
+  ui();
+}
+const curFit=()=>{const s=STEPS[cur];return s.all?S.fitAll():S.fit(s.fo)};
+function go(i,{anim}){
+  cur=i;const s=STEPS[i];
+  if(S){
+        ALL.forEach(id=>{
+      const intro=STEPS.findIndex(st=>(st.show||[]).includes(id));
+      if(s.all)S.show(id,true,anim?.15+(P[id].x+7)*.05:-1);
+      else if(intro<i||(intro===i&&!anim))S.show(id,true,-1);
+      else if(intro===i)S.show(id,true,.9);
+      else S.show(id,false);
+    });
+    for(const n in LK){const intro=STEPS.findIndex(st=>(st.fl||[]).includes(n));S.show('ln'+n,s.all||intro<=i&&intro>0,s.all&&anim?1.2:intro===i&&anim?.15:-1)}
+    S.clearSparks();
+    if(anim&&!s.all)(s.fl||[]).forEach(n=>LK[n].spark(0,s.step?3:1,focus===null?null:k=>{const r=rowOf(n,k);return r===null||r===focus}));
+    if(s.step){if(anim)setTimeout(()=>{doStep();P.W.flash();P.b.flash();refresh()},1100);else{doStep();refresh()}}
+    S.fly(curFit(),1.1);
+  }
+  panel();
+}
+try{if(window.THREE&&THREE.OrbitControls&&window.NV){build();$('#load').remove()}}catch(e){S=null;console.error(e)}
+if(!S)$('#load').textContent='3D 视图加载失败，公式和代码仍可使用。';
+const ctl=NV.steps({steps:STEPS,dots:$('#dots'),prev:$('#prev'),next:$('#next'),play:$('#play'),onGo:go});
+ctl.start();
+
+/* ---------- 控件 ---------- */
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;focus=+b.dataset.f<0?null:+b.dataset.f;[...$('#chips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));refresh()});
+$('#bStep').addEventListener('click',()=>{doStep();if(S){P.W.flash();P.b.flash();if(cur===7)LK.GW.spark(0,2)}refresh()});
+$('#bNew').addEventListener('click',()=>{training=false;newData();refresh()});
+$('#bTrain').addEventListener('click',()=>{training=!training;acc=0;ui()});
+let lastT=NV.clock();
+(function tick(){requestAnimationFrame(tick);const now=NV.clock(),dt=Math.min(.1,now-lastT);lastT=now;
+  if(training){acc+=dt*8;let n=0;while(acc>=1&&n<4){doStep();acc-=1;n++}if(n){if(S)P.W.flash();refresh()}if(D.L<.01||D.step>=200){training=false;ui()}}})();
+}
+</script>

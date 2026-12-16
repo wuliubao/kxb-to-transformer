@@ -8,102 +8,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400&family=Noto+Sans+SC:wght@400;600;900&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="nnviz/nnviz.css">
 <style>
 :root{color-scheme:dark;--bg:#060A14;--hud:rgba(12,18,32,.84);--bd:#1E293B;--bd2:#334155;--ink:#E2E8F0;--mute:#94A3B8;--pos:#38BDF8;--neg:#F97316;--ice:#F0F9FF;--res:#34D399;--acc:#00F2A9;--gp:#F43F5E;--gn:#C084FC;--band:#0A1222}
-*{box-sizing:border-box;min-width:0}
-html{background:var(--bg)}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.in{max-width:1240px;margin:0 auto}
-h1,h2,h3{font-family:"Sofia Sans Condensed","Noto Sans SC",sans-serif;font-weight:800;line-height:1.05;margin:0}
-h1{font-size:clamp(32px,5vw,52px);margin-bottom:12px}
 header{padding-bottom:8px!important}
-header p{margin:0;max-width:68ch;color:var(--mute)}
-.main .in{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:clamp(16px,2.5vw,32px);align-items:start}
-@media(max-width:980px){.main .in{grid-template-columns:minmax(0,1fr)}}
-button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--bd2);background:transparent;color:var(--ink);cursor:pointer}
-button:hover:not(:disabled){border-color:var(--mute)}
-button.pri{background:var(--acc);border-color:var(--acc);color:#04140F}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.35;cursor:default}
-#wrap{position:relative;height:clamp(380px,62vh,680px);background:var(--bg);overflow:hidden;border-radius:12px;border:1px solid var(--bd);touch-action:none}
-@media(max-width:600px){#wrap{height:max(340px,52vh)}}
-#wrap canvas{display:block}
-#load{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
-#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:1.2;color:var(--ink);text-shadow:0 0 4px #060A14,0 0 2px #060A14}
-.lb b{font-weight:600}
-.lb em{font-style:normal;color:var(--acc);font-variant-numeric:tabular-nums}
-.lb.sm{color:var(--mute)}
 .lb.ln{color:var(--acc);font-weight:600;font-size:14px}
-.lb.far span{display:none}
-#tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(12,18,32,.95);border:1px solid var(--bd2);color:var(--ink);font-size:13px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:3}
-#inset{position:absolute;left:10px;top:10px;width:min(250px,48%);background:rgba(6,10,20,.86);border:1px solid var(--bd);border-radius:8px;padding:6px 8px 4px;pointer-events:none;z-index:2}
-#inset p{margin:0 0 2px;font-size:13px;color:var(--mute)}
-#inset svg{display:block;width:100%;height:auto}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.dots{display:flex;flex:1 1 200px;gap:3px}
-.dots button{flex:1;min-width:0;padding:0;border:0;background:none;min-height:44px;display:flex;align-items:center;border-radius:0}
-.dots button::after{content:"";display:block;width:100%;height:6px;border-radius:3px;background:var(--bd)}
-.dots button.on::after{background:#475569}
-.dots button.cur::after{background:var(--acc);height:12px;box-shadow:0 0 10px rgba(0,242,169,.5)}
-.key{font-size:13px;color:var(--mute);margin:6px 0 0}
-.key i{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin:0 4px 0 2px}
-.ctrl{margin-top:14px;background:var(--hud);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px 28px}
-@media(max-width:760px){.ctrl{grid-template-columns:minmax(0,1fr)}}
-.rd{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:10px;border-bottom:1px solid var(--bd)}
-.rd span{display:block;font-size:13px;color:var(--mute)}
-.rd output{display:block;font:800 clamp(24px,2.6vw,32px)/1.1 "Sofia Sans Condensed","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rd .big output{color:var(--acc)}
-.row{display:grid;grid-template-columns:22px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px}
-.sym{font:italic 20px "Times New Roman",serif;text-align:center}
-.row output{text-align:right;font-variant-numeric:tabular-nums}
 .zones{position:relative;height:18px;margin:-4px 68px 0 32px;font-size:13px;color:var(--mute)}
 .zones span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track,#1E293B)}
-input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track,#1E293B)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--acc);border:3px solid #060A14;box-shadow:0 0 0 1px var(--acc)}
-input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--acc);border:3px solid #060A14}
-.btns,.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .seg{margin-top:10px}
-.seg>span{font-size:14px;color:var(--mute);margin-right:4px}
-.seg button{font-size:14px;padding:0 12px}
-.seg button.on{border-color:var(--acc);color:var(--acc)}
-.status{margin:10px 0 0;font-size:14px;color:var(--mute);min-height:3em}
-.status b{color:var(--ink)}
-.status.bad b{color:var(--neg)}
-.panel{background:var(--hud);border:1px solid var(--bd);border-radius:12px;padding:20px 22px}
-.cnt{color:var(--mute);font-size:14px}
-.panel h2{font-size:clamp(30px,3.4vw,40px);margin:4px 0 12px}
-.panel>p{margin:0 0 12px}
-.fx{background:rgba(56,189,248,.07);border:1px solid var(--bd);padding:8px 14px;border-radius:8px;margin-bottom:12px}
-.fx div{overflow-x:auto;overflow-y:hidden;padding:6px 0}
-.fx div+div{border-top:1px solid var(--bd)}
-math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math;font-size:1em}
-.fw{font-size:15px;color:var(--mute);border-top:1px solid var(--bd);padding-top:12px;margin:0}
-.fw b{color:var(--res);font-weight:600}
-.code{margin-top:16px;background:var(--hud);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
-.code .ch{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-bottom:1px solid var(--bd)}
-.code .ch span{color:var(--mute);font-size:14px;flex:1 1 220px}
-.code pre{margin:0;padding:12px 0;overflow-x:auto;font:13px/1.7 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:#CBD5E1}
 .ln{display:block;padding:0 16px 0 13px;border-left:3px solid transparent;white-space:pre;min-height:1.7em}
 .ln.hl{background:rgba(0,242,169,.09);border-left-color:var(--acc)}
 .kw{color:#7DD3FC}.cm{color:#64748B}.lv{color:var(--acc)}
-.flow{background:var(--band);border-top:1px solid var(--bd);margin-top:clamp(28px,4vw,56px)}
-.flow h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:16px}
-.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
-@media(max-width:860px){.cols2{grid-template-columns:minmax(0,1fr)}}
-.tries{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.tries li{background:var(--hud);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;color:var(--mute);font-size:15px}
-.tries b{display:block;color:var(--ink);font-size:16px}
-@media(max-width:520px){.tries li{grid-template-columns:minmax(0,1fr)}}
 .parts{display:grid;gap:0}
-.parts div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:15px}
-.parts b{color:var(--acc);font-weight:600}
-.parts span{color:var(--mute)}
-.note{font-size:15px;margin:20px 0 0;color:var(--mute)}
-.note a{color:var(--acc)}
 </style>
 
 <header class="band"><div class="in">
@@ -113,7 +31,7 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math;font-si
 
 <section class="band main"><div class="in">
 <div class="viz">
-  <div id="wrap"><div id="load">正在加载 3D 视图…</div><div id="labels"></div><div id="inset" hidden><p>数据空间</p><svg id="insetSvg" viewBox="0 0 240 150"></svg></div><div id="tip" hidden></div></div>
+  <div id="wrap" class="stage"><div id="load" class="load">正在加载 3D 视图…</div><div id="labels" class="nv-labels"></div><div id="inset" class="inset" hidden><p>数据空间</p><svg id="insetSvg" viewBox="0 0 240 150"></svg></div><div id="tip" class="nv-tip" hidden></div></div>
   <div class="bar">
     <button type="button" id="prev">← 上一步</button>
     <button type="button" id="play" class="pri">播放讲解</button>
@@ -175,18 +93,19 @@ math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math;font-si
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="nnviz/nnviz.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const clock=()=>performance.now()/1000;
+const esc=NV.esc;
+const RM=NV.RM;
+const clock=NV.clock;
 const wrap=$('#wrap'),LB=$('#labels'),tip=$('#tip');
 
 /* ---------- 数据与数学 ---------- */
-const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const rng=NV.rng;
 const R0=rng(20261215);
-const gauss=r=>{let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const gauss=NV.gauss;
 const N=12,XS=[],YS=[];
 for(let i=0;i<N;i++){const x=-4+8*(i+.5)/N+(R0()-.5)*.45;XS.push(+x.toFixed(2));YS.push(+(1.6*x+1.2+gauss(R0)*.9).toFixed(2))}
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
@@ -202,8 +121,8 @@ const LCAP=Math.max(loss(KMIN,BMIN),loss(KMIN,BMAX),loss(KMAX,BMIN),loss(KMAX,BM
 const inDom=(k,b,m=0)=>k>=KMIN-m&&k<=KMAX+m&&b>=BMIN-m&&b<=BMAX+m;
 const etaFromPos=p=>ETA_MIN*Math.pow(ETA_MAX/ETA_MIN,p/1000),posFromEta=e=>Math.log(e/ETA_MIN)/Math.log(ETA_MAX/ETA_MIN)*1000;
 const PRESETS={small:.005,ok:.05,osc:+(.9*ETA_CRIT).toFixed(3),div:+(1.08*ETA_CRIT).toFixed(3)};
-const fmt=(v,d=2)=>{if(!isFinite(v))return '∞';const a=Math.abs(v);const s=a>=1e5?a.toExponential(1):a.toFixed(d);return(v<0&&+s!==0?'−':'')+s};
-const tx=(v,d=2)=>{const t=fmt(v,d);return t[0]==='−'?`{-${t.slice(1)}}`:t};
+const fmt=NV.fmt;
+const tx=NV.tx;
 const par=(v,d=2)=>v<0?`(${tx(v,d)})`:tx(v,d);
 const SUBS='₀₁₂₃₄₅₆₇₈₉',sub=n=>String(n).split('').map(c=>SUBS[c]).join('');
 
@@ -276,10 +195,7 @@ const STEPS=[
 /* ---------- 面板、公式、代码 ---------- */
 const dotsEl=$('#dots');
 dotsEl.innerHTML=STEPS.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${i?'第 '+i+' 步：':''}${s.t}" title="${s.t}"></button>`).join('');
-function texHTML(tex){
-  if(window.katex){try{return katex.renderToString('\\displaystyle '+tex,{output:'mathml',throwOnError:false})}catch(e){}}
-  return esc(tex);
-}
+function texHTML(tex){return NV.tex(tex)}
 const KW=/\b(import|as|def|return|for|in|range)\b/g;
 function renderCode(){
   const L=[
@@ -298,11 +214,7 @@ function renderCode(){
     ['    k -= lr * grad_k',`# → k = ${fmt(S.k)}`,1],
     ['    b -= lr * grad_b',`# → b = ${fmt(S.b)}`,1]
   ];
-  const w=Math.max(...L.map(l=>l[0].length))+2,hl=STEPS[cur].code;
-  $('#code').innerHTML=L.map(([c,cm,live],i)=>{
-    const code=esc(c).replace(KW,'<span class="kw">$1</span>'),pad=cm?' '.repeat(w-c.length):'';
-    return `<span class="ln${hl.includes(i)?' hl':''}">${code}${pad}${cm?`<span class="${live?'lv':'cm'}">${esc(cm)}</span>`:''}</span>`;
-  }).join('');
+  NV.code($('#code'),L,STEPS[cur].code,{kw:KW});
 }
 function renderPanel(){
   const s=STEPS[cur],i=focus===null?0:focus;
@@ -371,55 +283,9 @@ const TDEF=[
 ];
 let v3,M4,tc,pa,Q4,UP,DIR,ODIR,BDIR,toW,onS;
 function initColors(){const H=x=>new THREE.Color(x);Object.assign(C,{scene:H(0x060A14),zero:H(0x0E1729),pos:H(0x38BDF8),neg:H(0xF97316),posC:H(0xE0F2FE),negC:H(0xFFEDD5),pPos:H(0x7DD3FC),pNeg:H(0xF5B37F),ice:H(0xF0F9FF),line:H(0x1E293B),grn:H(0x34D399),acc:H(0x00F2A9),gP:H(0xF43F5E),gN:H(0xC084FC),cP:H(0x3B9ED8),cN:H(0xE69156)})}
-function litMat(){const m=new THREE.MeshLambertMaterial({color:0xffffff});m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.6;')};return m}
-function voxMat(){
-  return new THREE.ShaderMaterial({
-    uniforms:{uAlpha:{value:.75}},
-    vertexShader:`varying vec3 vCol;varying vec3 vN;varying vec3 vV;
-void main(){
-  vCol=vec3(1.0);
-  #ifdef USE_INSTANCING_COLOR
-  vCol=instanceColor;
-  #endif
-  vec4 p=vec4(position,1.0);vec3 n=normal;
-  #ifdef USE_INSTANCING
-  p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
-  #endif
-  vec4 mv=modelViewMatrix*p;vN=normalize(normalMatrix*n);vV=normalize(-mv.xyz);
-  gl_Position=projectionMatrix*mv;
-}`,
-    fragmentShader:`uniform float uAlpha;varying vec3 vCol;varying vec3 vN;varying vec3 vV;
-void main(){
-  float ndv=abs(dot(normalize(vN),normalize(vV)));
-  gl_FragColor=vec4(vCol*(0.68+0.27*ndv),uAlpha);
-}`,
-    transparent:true,depthWrite:false
-  });
-}
-/* 背景星空：很小的冰蓝、暖橙光点，绕场景中心缓慢转动 */
-function mkStars(scene,cx,cy,cz){
-  const n=1400,pos=new Float32Array(n*3),col=new Float32Array(n*3),sz=new Float32Array(n),r=rng(9527);
-  const cB=new THREE.Color(0x3B9ED8),cO=new THREE.Color(0xE69156);
-  for(let i=0;i<n;i++){
-    pos[i*3]=(r()-.5)*92;pos[i*3+1]=(r()-.5)*58;pos[i*3+2]=(r()-.5)*84;
-    const c=r()>.38?cB:cO,b=.25+r()*.45;
-    col[i*3]=c.r*b;col[i*3+1]=c.g*b;col[i*3+2]=c.b*b;sz[i]=.6+r()*.8;
-  }
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aCol',new THREE.BufferAttribute(col,3));g.setAttribute('aSz',new THREE.BufferAttribute(sz,1));
-  const cv=document.createElement('canvas');cv.width=cv.height=64;
-  const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);
-  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.32,'rgba(255,255,255,.62)');gr.addColorStop(1,'rgba(255,255,255,0)');
-  x.fillStyle=gr;x.fillRect(0,0,64,64);
-  const mat=new THREE.ShaderMaterial({
-    uniforms:{uTex:{value:new THREE.CanvasTexture(cv)},uSize:{value:.45},uScale:{value:300},uMin:{value:1},uMax:{value:7},uOp:{value:.8}},
-    vertexShader:`attribute vec3 aCol;attribute float aSz;uniform float uSize,uScale,uMin,uMax;varying vec3 vC;varying float vF;
-void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float d=-mv.z;gl_PointSize=clamp(uSize*aSz*uScale/d,uMin,uMax);vC=aCol;vF=smoothstep(1.0,5.0,d)*clamp(1.35-d/140.0,.35,1.0);gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`uniform sampler2D uTex;uniform float uOp;varying vec3 vC;varying float vF;
-void main(){gl_FragColor=vec4(vC,texture2D(uTex,gl_PointCoord).a*uOp*vF);}`,
-    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
-  const p=new THREE.Points(g,mat);p.position.set(cx,cy,cz);p.frustumCulled=false;p.renderOrder=-1;scene.add(p);return p;
-}
+function litMat(){return NV.litMat()}
+function voxMat(){return NV.voxMat()}
+function mkStars(scene,cx,cy,cz){return NV.starsFor(scene,[],{center:[cx,cy,cz],k:1})}
 function init3D(){
   const renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -748,7 +614,7 @@ function showTip(p){
 function resize(){
   const w=wrap.clientWidth,h=wrap.clientHeight;if(w===G.W&&h===G.H)return;
   G.W=w;G.H=h;G.renderer.setSize(w,h);G.camera.aspect=w/h;G.camera.updateProjectionMatrix();
-  const pr=G.renderer.getPixelRatio(),su=G.stars.material.uniforms;su.uScale.value=h/2*pr;su.uMin.value=pr;su.uMax.value=7*pr;
+  NV.starsSize(G.stars,h,G.renderer.getPixelRatio());
   if(!G.moved)flyTo(curFit(),0);
 }
 let lastF=clock();
