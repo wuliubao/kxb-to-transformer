@@ -22,11 +22,11 @@
 
 七个页面共用的样式和 3D 组件都在 [nnviz/](nnviz/) 目录：星空背景、方块墙、磨砂立方体、发光连线、飞行粒子、分步讲解、公式和代码面板。[组件样例](https://wuliubao.github.io/kxb-to-transformer/nnviz/gallery.html)把每个组件演示一遍，用法见 [nnviz/README.md](nnviz/README.md)，参数见 [nnviz/API.md](nnviz/API.md)。
 
-其他项目可以直接引用（`@v1.1.0` 写死版本）：
+其他项目可以直接引用。地址里 `@` 后面是 v1.1.0 这一版的提交编号，写死了版本，以后仓库更新也不会影响已经做好的页面；想一直用最新版，把它换成 `@main`：
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@v1.1.0/nnviz/nnviz.css">
-<script src="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@v1.1.0/nnviz/nnviz.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@f9d79d5f8c09d307cb38ce770f49cf8720ad1b7f/nnviz/nnviz.css">
+<script src="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@f9d79d5f8c09d307cb38ce770f49cf8720ad1b7f/nnviz/nnviz.js"></script>
 ```
 
 nnviz.js 要在 three.js r128 和 OrbitControls 之后加载。

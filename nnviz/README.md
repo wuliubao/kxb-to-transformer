@@ -12,15 +12,15 @@
 先加载 three.js r128 和 OrbitControls（公式要 KaTeX 0.16.9），再加载 nnviz：
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@v1.1.0/nnviz/nnviz.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@f9d79d5f8c09d307cb38ce770f49cf8720ad1b7f/nnviz/nnviz.css">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@v1.1.0/nnviz/nnviz.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/wuliubao/kxb-to-transformer@f9d79d5f8c09d307cb38ce770f49cf8720ad1b7f/nnviz/nnviz.js"></script>
 ```
 
-地址里的 `@v1.1.0` 是版本标签，写死版本，以后组件库更新也不会影响已经做好的页面。也可以用 GitHub Pages 上的最新版：`https://wuliubao.github.io/kxb-to-transformer/nnviz/nnviz.js`。
+地址里 `@` 后面是 v1.1.0 这一版的提交编号，写死了版本，以后组件库更新也不会影响已经做好的页面；想一直用最新版，把它换成 `@main`。也可以用 GitHub Pages 上的最新版：`https://wuliubao.github.io/kxb-to-transformer/nnviz/nnviz.js`。
 
 claude.ai 上发布的页面只能从 cdnjs 和 jsDelivr 的 npm 路径加载脚本，加载不了上面这两个地址。那里要把 `nnviz.js`、`nnviz.css` 作为页面的附带文件一起发布，或者直接内联进页面。
 
